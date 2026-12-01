@@ -8,6 +8,7 @@
     <meta name="theme-color" content="#202124" media="(prefers-color-scheme: dark)">
     <title>@yield('title', config('gamehub.brand_title')) – {{ config('gamehub.brand_title') }}</title>
     <meta name="description" content="@yield('description', 'Free games you can play right in your browser.')">
+    @include('partials.favicon')
     @include('partials.theme-head')
     <link rel="stylesheet" href="{{ asset('css/arcade.css') }}?v={{ @filemtime(public_path('css/arcade.css')) }}">
     @stack('head')

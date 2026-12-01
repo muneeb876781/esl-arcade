@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>@yield('title', 'Admin') – {{ config('gamehub.brand_title') }}</title>
+    @include('partials.favicon')
     @include('partials.theme-head')
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ @filemtime(public_path('css/admin.css')) }}">
     @stack('head')

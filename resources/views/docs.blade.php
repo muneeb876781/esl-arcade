@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} – {{ config('gamehub.brand_title') }}</title>
+    @include('partials.favicon')
     @include('partials.theme-head')
     <link rel="stylesheet" href="{{ asset('css/arcade.css') }}?v={{ @filemtime(public_path('css/arcade.css')) }}">
     <style>
