@@ -7,6 +7,7 @@
 
     @if ($featured && !$category && $search === '')
         <section class="hero" aria-label="Featured games">
+            <div class="hero-main">
             {{-- left: collage of games, the featured one big --}}
             <div class="collage">
                 @foreach ($collage as $g)
@@ -22,6 +23,42 @@
                         @endif
                     </a>
                 @endforeach
+            </div>
+
+            {{-- featured games banner: fills the space under the collage, rotates every few seconds --}}
+            @if ($spotlight->count())
+                <div class="spotlight" id="spotlight" aria-roledescription="carousel" aria-label="Featured games">
+                    @foreach ($spotlight as $s)
+                        <a class="spot {{ $loop->first ? 'on' : '' }}" href="{{ route('arcade.game', $s->slug) }}"
+                           aria-label="Play {{ $s->name }}" {{ $loop->first ? '' : 'tabindex=-1 aria-hidden=true' }}>
+                            @if ($s->banner_url)
+                                <img class="spot-bg" src="{{ $s->banner_url }}" alt="" loading="{{ $loop->first ? 'eager' : 'lazy' }}">
+                            @elseif ($s->thumbnail_url)
+                                <img class="spot-bg blur" src="{{ $s->thumbnail_url }}" alt="" loading="{{ $loop->first ? 'eager' : 'lazy' }}">
+                                <img class="spot-art" src="{{ $s->thumbnail_url }}" alt="" loading="{{ $loop->first ? 'eager' : 'lazy' }}">
+                            @else
+                                <span class="spot-bg fallback hue-{{ $s->id % 5 }}" aria-hidden="true"></span>
+                            @endif
+                            <span class="spot-text">
+                                <span class="spot-label">{{ $s->is_featured ? 'Featured' : 'Popular' }}</span>
+                                <b class="spot-name">{{ $s->name }}</b>
+                                <span class="spot-meta">
+                                    @if ($s->category){{ Str::title($s->category) }} &nbsp;·&nbsp; @endif{{ \App\Models\Game::shortNumber($s->plays_count) }} plays
+                                </span>
+                                <span class="spot-play">@include('partials.icon', ['name' => 'play', 'size' => 14]) Play</span>
+                            </span>
+                        </a>
+                    @endforeach
+
+                    @if ($spotlight->count() > 1)
+                        <div class="spot-dots" role="tablist" aria-label="Choose featured game">
+                            @foreach ($spotlight as $s)
+                                <button type="button" class="{{ $loop->first ? 'on' : '' }}" aria-label="{{ $s->name }}" data-i="{{ $loop->index }}"></button>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            @endif
             </div>
 
             {{-- right: featured game + trending --}}
@@ -115,6 +152,34 @@
 
 @push('scripts')
 <script>
+    // featured banner: rotate every 6s, pause on hover/focus, dots to jump
+    (function () {
+        var box = document.getElementById('spotlight');
+        if (!box) return;
+        var slides = box.querySelectorAll('.spot');
+        var dots = box.querySelectorAll('.spot-dots button');
+        if (slides.length < 2) return;
+        var i = 0, timer = null;
+        var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function show(n) {
+            slides[i].classList.remove('on'); dots[i].classList.remove('on');
+            slides[i].setAttribute('tabindex', '-1'); slides[i].setAttribute('aria-hidden', 'true');
+            i = (n + slides.length) % slides.length;
+            slides[i].classList.add('on'); dots[i].classList.add('on');
+            slides[i].removeAttribute('tabindex'); slides[i].removeAttribute('aria-hidden');
+        }
+        function start() { if (!still) { stop(); timer = setInterval(function () { show(i + 1); }, 6000); } }
+        function stop() { clearInterval(timer); }
+
+        dots.forEach(function (d) { d.addEventListener('click', function () { show(+d.dataset.i); start(); }); });
+        box.addEventListener('mouseenter', stop);
+        box.addEventListener('mouseleave', start);
+        box.addEventListener('focusin', stop);
+        box.addEventListener('focusout', start);
+        start();
+    })();
+
     // instant filter while typing (Enter still searches on the server)
     (function () {
         var input = document.getElementById('game-search');
