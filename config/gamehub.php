@@ -2,6 +2,10 @@
 
 return [
 
+    // Name shown as the logo (text only) and in page titles
+    'brand'       => env('APP_BRAND', 'ARCADE PLAY'),
+    'brand_title' => env('APP_BRAND_TITLE', 'Arcade Play'),
+
     // Folder where extracted games live (served as /games/... by the web server).
     // Game links are built from the current host automatically:
     //   local: http://127.0.0.1:8000/play/{slug}
@@ -17,8 +21,8 @@ return [
     'max_files'       => (int) env('GAMES_MAX_FILES', 1000),
 
     // Unity WebGL builds are bigger (wasm + data files)
-    'unity_max_zip_mb'      => (int) env('GAMES_UNITY_MAX_ZIP_MB', 300),
-    'unity_max_unzipped_mb' => (int) env('GAMES_UNITY_MAX_UNZIPPED_MB', 1000),
+    'unity_max_zip_mb'      => (int) env('GAMES_UNITY_MAX_ZIP_MB', 100),
+    'unity_max_unzipped_mb' => (int) env('GAMES_UNITY_MAX_UNZIPPED_MB', 500),
     'unity_max_files'       => (int) env('GAMES_UNITY_MAX_FILES', 5000),
 
     // Only these file types are allowed inside a game zip (no php, no .htaccess, no exe)

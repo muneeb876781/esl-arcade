@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#202124" media="(prefers-color-scheme: dark)">
-    <title>@yield('title', config('app.name')) – {{ config('app.name') }}</title>
+    <title>@yield('title', config('gamehub.brand_title')) – {{ config('gamehub.brand_title') }}</title>
     <meta name="description" content="@yield('description', 'Free games you can play right in your browser.')">
     @include('partials.theme-head')
     <link rel="stylesheet" href="{{ asset('css/arcade.css') }}?v={{ @filemtime(public_path('css/arcade.css')) }}">
@@ -15,10 +15,7 @@
 <body>
     <header class="topbar">
         <div class="wrap">
-            <a class="logo" href="{{ route('home') }}">
-                <span class="logo-mark">@include('partials.icon', ['name' => 'play', 'size' => 15])</span>
-                <span><b>{{ config('app.name') }}</b></span>
-            </a>
+            <a class="logo" href="{{ route('home') }}" aria-label="{{ config('gamehub.brand_title') }} home">{{ config('gamehub.brand') }}</a>
 
             @if (!empty($categories) && $categories->count())
                 <nav class="topnav" aria-label="Categories">

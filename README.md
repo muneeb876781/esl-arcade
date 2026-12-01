@@ -33,8 +33,12 @@ Set DB details in `.env`, then create the tables with **one** of these:
 # A) migrations + admin user
 php artisan migrate --seed
 
-# B) or import the SQL file (tables + admin + sample API key)
+# B) or import the SQL file (tables + admin + sample API key) — for LOCAL testing
 mysql -u root -p < database/game_hub.sql
+
+# C) PRODUCTION: empty schema, no sample key, no default password, never drops tables
+mysql -u USER -p game_hub < database/game_hub_production.sql
+php artisan db:seed --force   # admin from ADMIN_EMAIL / ADMIN_PASSWORD in .env
 ```
 
 Then:
@@ -92,7 +96,7 @@ In production the same paths work on your domain (`https://yourdomain.pk/game/eo
 Every page (arcade, admin, docs) has a light and a dark theme. It follows the device setting until the user taps the sun/moon button, then remembers the choice in that browser (`localStorage` key `gh-theme`). Colors live as CSS variables at the top of `public/css/arcade.css` and `public/css/admin.css` (`:root` = light, `html[data-theme="dark"]` = dark), so changing the accent green is a one-line edit in each file.
 
 ### Unity WebGL games
-Upload with **Game type: Unity WebGL** (up to 300 MB zip, `GAMES_UNITY_MAX_ZIP_MB`). The upload checks that it's a real WebGL build (`Build/*.loader.js`) and records its compression. Unity files are served by Laravel at `/unity/{slug}/v{n}/...` with the headers Unity needs (`Content-Encoding: gzip|br`, `application/wasm`), so it works with `php artisan serve` and any host with no server config. Brotli builds only load over HTTPS. Raise PHP's `upload_max_filesize` and `post_max_size` (e.g. `320M`) and `max_execution_time` for big uploads. Game developers: see section 7 of `docs/GAME-INTEGRATION.md` for the `.jslib` + C# script.
+Upload with **Game type: Unity WebGL** (up to 100 MB zip, `GAMES_UNITY_MAX_ZIP_MB`). The upload checks that it's a real WebGL build (`Build/*.loader.js`) and records its compression. Unity files are served by Laravel at `/unity/{slug}/v{n}/...` with the headers Unity needs (`Content-Encoding: gzip|br`, `application/wasm`), so it works with `php artisan serve` and any host with no server config. Brotli builds only load over HTTPS. Raise PHP's `upload_max_filesize` and `post_max_size` (e.g. `110M` and `120M`) and `max_execution_time` for big uploads. Game developers: see section 7 of `docs/GAME-INTEGRATION.md` for the `.jslib` + C# script.
 
 **Optional for heavy traffic:** let nginx serve Unity files directly instead of PHP:
 

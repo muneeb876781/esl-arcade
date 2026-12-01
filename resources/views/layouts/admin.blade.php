@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>@yield('title', 'Admin') – {{ config('app.name') }}</title>
+    <title>@yield('title', 'Admin') – {{ config('gamehub.brand_title') }}</title>
     @include('partials.theme-head')
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ @filemtime(public_path('css/admin.css')) }}">
     @stack('head')
@@ -12,10 +12,7 @@
 <body>
 <div class="shell">
     <aside class="side">
-        <a class="brand" href="{{ route('dashboard') }}">
-            <span class="brand-mark">@include('partials.icon', ['name' => 'play', 'size' => 14])</span>
-            {{ config('app.name') }}
-        </a>
+        <a class="brand" href="{{ route('dashboard') }}">{{ config('gamehub.brand') }}</a>
 
         <nav class="nav" aria-label="Admin">
             <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'on' : '' }}">

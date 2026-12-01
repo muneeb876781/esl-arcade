@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>Log in – {{ config('app.name') }}</title>
+    <title>Log in – {{ config('gamehub.brand_title') }}</title>
     @include('partials.theme-head')
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ @filemtime(public_path('css/admin.css')) }}">
 </head>
@@ -13,8 +13,8 @@
     <div class="login-tools">@include('partials.theme-toggle')</div>
     <div class="login-card">
         <div class="login-body">
-            <span class="brand-mark" style="width: 44px; height: 44px; border-radius: 12px;">@include('partials.icon', ['name' => 'play', 'size' => 20])</span>
-            <h1>{{ config('app.name') }} admin</h1>
+            <div class="brand login-brand">{{ config('gamehub.brand') }}</div>
+            <h1>Admin</h1>
             <p>Log in to manage games and API keys.</p>
 
             @if ($errors->any())

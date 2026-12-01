@@ -58,7 +58,7 @@ To see the messages, open the game page in the admin panel. The **Preview** box 
 - Allowed: html, js, css, json, images, audio, video, fonts, wasm
 - Not allowed: php, .htaccess, exe, or other server files. The upload is rejected.
 - Bundle every library inside the zip (Phaser etc.). **No CDN links.**
-- HTML5: max 50 MB zip / 200 MB unzipped. Unity WebGL: max 300 MB zip / 1 GB unzipped (see section 7)
+- HTML5: max 50 MB zip / 200 MB unzipped. Unity WebGL: max 100 MB zip / 500 MB unzipped (see section 7)
 
 ## 7. Unity WebGL games
 

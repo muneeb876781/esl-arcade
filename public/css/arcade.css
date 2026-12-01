@@ -75,9 +75,9 @@ button { font: inherit; }
 .topbar { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
 .topbar .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
 
-.logo { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 500; color: var(--muted); flex-shrink: 0; letter-spacing: -.01em; }
-.logo b { color: var(--text); font-weight: 500; }
-.logo-mark { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); }
+/* text-only logo */
+.logo { flex-shrink: 0; font-size: 18px; font-weight: 700; letter-spacing: .14em; color: var(--text); white-space: nowrap; }
+.logo:hover { color: var(--accent); }
 
 .topnav { display: flex; gap: 6px; align-self: stretch; overflow-x: auto; scrollbar-width: none; }
 .topnav::-webkit-scrollbar { display: none; }
@@ -289,7 +289,7 @@ html[data-theme="dark"] .hue-4 { background: #1f3b40; color: #78d9ec; }
 
 @media (max-width: 640px) {
   .topbar .wrap { gap: 10px; }
-  .logo span:last-child { display: none; }
+  .logo { font-size: 15px; letter-spacing: .1em; }
   .search { width: auto; flex: 1 1 auto; min-width: 0; }
   .top-tools { flex: 1; }
   .hero { padding-top: 14px; }

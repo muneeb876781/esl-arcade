@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>Upload too large – {{ config('app.name') }}</title>
+    <title>Upload too large – {{ config('gamehub.brand_title') }}</title>
     @include('partials.theme-head')
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ @filemtime(public_path('css/admin.css')) }}">
 </head>
@@ -23,12 +23,12 @@
                 <tr><td><code>post_max_size</code></td><td class="num"><b>{{ $post_max_size }}</b></td></tr>
             </table>
 
-            <p style="margin-bottom: 8px;">To upload big games (Unity builds can be 100–300 MB), open:</p>
+            <p style="margin-bottom: 8px;">To upload big games (Unity builds up to {{ config('gamehub.unity_max_zip_mb') }} MB), open:</p>
             <p><code>{{ $ini }}</code></p>
             <p style="margin-bottom: 8px;">set these lines, then restart the server (<code>php artisan serve</code>, or Apache in XAMPP):</p>
-<pre class="events" style="height: auto; margin-bottom: 24px;">upload_max_filesize = 320M
-post_max_size = 330M
-memory_limit = 512M
+<pre class="events" style="height: auto; margin-bottom: 24px;">upload_max_filesize = 110M
+post_max_size = 120M
+memory_limit = 256M
 max_execution_time = 300
 max_input_time = 300</pre>
 

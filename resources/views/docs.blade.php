@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title }} – {{ config('app.name') }}</title>
+    <title>{{ $title }} – {{ config('gamehub.brand_title') }}</title>
     @include('partials.theme-head')
     <link rel="stylesheet" href="{{ asset('css/arcade.css') }}?v={{ @filemtime(public_path('css/arcade.css')) }}">
     <style>
@@ -61,10 +61,7 @@
 <body>
     <header class="topbar">
         <div class="wrap">
-            <a class="logo" href="{{ route('home') }}">
-                <span class="logo-mark">@include('partials.icon', ['name' => 'play', 'size' => 15])</span>
-                <span><b>{{ config('app.name') }}</b></span>
-            </a>
+            <a class="logo" href="{{ route('home') }}" aria-label="{{ config('gamehub.brand_title') }} home">{{ config('gamehub.brand') }}</a>
             <nav class="topnav" aria-label="Site">
                 <a href="{{ route('home') }}">Arcade</a>
                 <a href="{{ route('docs') }}" class="on">API docs</a>
