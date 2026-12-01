@@ -6,43 +6,6 @@
 @section('content')
 <div class="wrap game-page">
 
-    <a class="crumb" href="{{ route('home') }}">@include('partials.icon', ['name' => 'back', 'size' => 16]) All games</a>
-
-    <header class="app-head">
-        <div class="app-icon">
-            @if ($game->thumbnail_url)
-                <img src="{{ $game->thumbnail_url }}" alt="">
-            @else
-                <span class="fallback hue-{{ $game->id % 5 }}" aria-hidden="true">{{ Str::upper(Str::substr($game->name, 0, 1)) }}</span>
-            @endif
-        </div>
-
-        <div class="app-title">
-            <h1>{{ $game->name }}</h1>
-            @if ($game->category)
-                <a class="cat" href="{{ route('home', ['category' => $game->category]) }}">{{ Str::title($game->category) }}</a>
-            @endif
-            <div class="stats-row">
-                <div><b>{{ \App\Models\Game::shortNumber($game->plays_count) }}</b><span>Plays</span></div>
-                <div><b id="like-count">{{ \App\Models\Game::shortNumber($game->likes_count) }}</b><span>Likes</span></div>
-                <div><b>{{ $game->orientation === 'landscape' ? 'Landscape' : 'Portrait' }}</b><span>Screen</span></div>
-                @if ($live && $live->engine === 'unity')
-                    <div><b>Unity</b><span>Made with</span></div>
-                @endif
-            </div>
-        </div>
-
-        <div class="app-actions">
-            <button class="btn btn-primary" type="button" id="btn-fullscreen">@include('partials.icon', ['name' => 'expand', 'size' => 16]) Play full screen</button>
-            <button class="btn btn-like" type="button" id="btn-like"
-                    aria-pressed="{{ $liked ? 'true' : 'false' }}"
-                    data-url="{{ route('arcade.like', $game->slug) }}">
-                @include('partials.icon', ['name' => 'heart', 'size' => 16])
-                <span id="like-label">{{ $liked ? 'Liked' : 'Like' }}</span>
-            </button>
-        </div>
-    </header>
-
     <div class="game-layout">
         <section aria-label="Play {{ $game->name }}">
             <div class="stage {{ $game->orientation }}" id="stage">
@@ -75,25 +38,60 @@
             </div>
         </section>
 
+        {{-- thin side column: icon, name, stats, buttons, about --}}
         <aside class="details">
-            <h2>About this game</h2>
-            <p class="desc">{{ $game->description ?: 'No description yet.' }}</p>
+            <a class="crumb" href="{{ route('home') }}">@include('partials.icon', ['name' => 'back', 'size' => 16]) All games</a>
 
-            <dl class="facts">
-                <dt>Plays</dt>
-                <dd>{{ number_format($game->plays_count) }}</dd>
-                <dt>Likes</dt>
-                <dd>{{ number_format($game->likes_count) }}</dd>
-                @if ($live)
-                    <dt>Updated</dt>
-                    <dd>{{ $live->created_at?->format('j M Y') }}</dd>
-                @endif
-            </dl>
+            <header class="side-head">
+                <div class="app-icon">
+                    @if ($game->thumbnail_url)
+                        <img src="{{ $game->thumbnail_url }}" alt="">
+                    @else
+                        <span class="fallback hue-{{ $game->id % 5 }}" aria-hidden="true">{{ Str::upper(Str::substr($game->name, 0, 1)) }}</span>
+                    @endif
+                </div>
+                <div class="app-title">
+                    <h1>{{ $game->name }}</h1>
+                    @if ($game->category)
+                        <a class="cat" href="{{ route('home', ['category' => $game->category]) }}">{{ Str::title($game->category) }}</a>
+                    @endif
+                </div>
+            </header>
+
+            <div class="stats-row">
+                <div><b>{{ \App\Models\Game::shortNumber($game->plays_count) }}</b><span>Plays</span></div>
+                <div><b id="like-count">{{ \App\Models\Game::shortNumber($game->likes_count) }}</b><span>Likes</span></div>
+                <div><b>{{ $game->orientation === 'landscape' ? 'Landscape' : 'Portrait' }}</b><span>Screen</span></div>
+            </div>
+
+            <div class="side-actions">
+                <button class="btn btn-primary" type="button" id="btn-fullscreen">@include('partials.icon', ['name' => 'expand', 'size' => 16]) Full screen</button>
+                <button class="btn btn-like" type="button" id="btn-like"
+                        aria-pressed="{{ $liked ? 'true' : 'false' }}"
+                        data-url="{{ route('arcade.like', $game->slug) }}">
+                    @include('partials.icon', ['name' => 'heart', 'size' => 16])
+                    <span id="like-label">{{ $liked ? 'Liked' : 'Like' }}</span>
+                </button>
+            </div>
 
             <div class="score" id="score" role="status" aria-live="polite">
                 <span>Your last score</span>
                 <b id="score-value">0</b>
             </div>
+
+            <h2>About this game</h2>
+            <p class="desc">{{ $game->description ?: 'No description yet.' }}</p>
+
+            @if ($live)
+                <dl class="facts">
+                    <dt>Updated</dt>
+                    <dd>{{ $live->created_at?->format('j M Y') }}</dd>
+                    @if ($live->engine === 'unity')
+                        <dt>Made with</dt>
+                        <dd>Unity</dd>
+                    @endif
+                </dl>
+            @endif
         </aside>
     </div>
 
