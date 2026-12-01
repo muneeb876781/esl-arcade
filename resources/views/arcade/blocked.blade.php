@@ -7,7 +7,7 @@
     <title>Game unavailable</title>
     @include('partials.theme-head')
     <style>
-        html { --bg: #ffffff; --text: #202124; --muted: #5f6368; --soft: #e6f4ee; --accent: #01875f; color-scheme: light; }
+        html { --bg: #f3f4f6; --text: #2b2f36; --muted: #5f646d; --soft: #dff0e8; --accent: #0b7f5c; color-scheme: light; }
         html[data-theme="dark"] { --bg: #202124; --text: #e8eaed; --muted: #9aa0a6; --soft: rgba(91, 185, 116, .16); --accent: #5bb974; color-scheme: dark; }
         html, body { height: 100%; margin: 0; }
         body {

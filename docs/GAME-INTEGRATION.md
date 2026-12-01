@@ -35,6 +35,8 @@ GameBridge.onUnmute = function () { unmuteAll(); };
 
 `GameBridge.data` also holds the INIT data after it arrives.
 
+**Mute works without any code.** When the player taps mute, the bridge silences the game's Web Audio (Phaser, Howler, PixiJS, Unity) and every `<audio>`/`<video>`, including ones made with `new Audio()`. `onMute`/`onUnmute` are only needed if your game also wants to update its own sound icon.
+
 ## 4. Ready signal
 
 The bridge sends `GAME_READY` on `window.load` automatically.

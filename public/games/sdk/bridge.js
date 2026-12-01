@@ -11,7 +11,7 @@
  *   GameBridge.onInit   = function (data) {}   // data from the app (name, level...)
  *   GameBridge.onPause  = function () {}
  *   GameBridge.onResume = function () {}
- *   GameBridge.onMute   = function () {}
+ *   GameBridge.onMute   = function () {}     // optional: sound is muted automatically anyway
  *   GameBridge.onUnmute = function () {}
  *
  * If your game loads assets first and wants to say "ready" itself:
@@ -90,6 +90,61 @@
     // opened directly in a browser tab: nothing to tell
   }
 
+  // ------------------------------------------------------------
+  // Generic mute: works for any game, no game code needed.
+  // Keeps every Web Audio context (Phaser, Howler, Unity, PixiJS sound...)
+  // and every <audio>/<video>, so MUTE can silence them all.
+  // ------------------------------------------------------------
+  var audioContexts = [];
+  var knownMedia = [];   // every <audio>/<video> that played, also ones made with new Audio() and never added to the page
+  var mutedMedia = [];
+  var isMuted = false;
+
+  ['AudioContext', 'webkitAudioContext'].forEach(function (name) {
+    var Orig = window[name];
+    if (typeof Orig !== 'function' || Orig.__gamehub) return;
+    try {
+      var Wrapped = function () {
+        var ctx = Reflect.construct(Orig, arguments, new.target || Wrapped);
+        audioContexts.push(ctx);
+        var resume = ctx.resume;
+        // games call resume() on the first tap; keep it silent while muted
+        ctx.resume = function () { return isMuted ? Promise.resolve() : resume.apply(ctx, arguments); };
+        if (isMuted) { try { ctx.suspend(); } catch (e) {} }
+        return ctx;
+      };
+      Wrapped.prototype = Orig.prototype;
+      Object.setPrototypeOf(Wrapped, Orig);
+      Wrapped.__gamehub = true;
+      window[name] = Wrapped;
+    } catch (e) {}
+  });
+
+  try {
+    var nativePlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (!this.__gamehub) { this.__gamehub = true; knownMedia.push(this); }
+      if (isMuted && !this.muted) { this.muted = true; mutedMedia.push(this); }
+      return nativePlay.apply(this, arguments);
+    };
+  } catch (e) {}
+
+  function setMuted(on) {
+    isMuted = !!on;
+    audioContexts.forEach(function (ctx) {
+      try { on ? ctx.suspend() : ctx.resume(); } catch (e) {}
+    });
+    if (on) {
+      var all = knownMedia.concat(Array.prototype.slice.call(document.querySelectorAll('audio, video')));
+      all.forEach(function (m) {
+        if (!m.muted) { m.muted = true; mutedMedia.push(m); }
+      });
+    } else {
+      mutedMedia.forEach(function (m) { m.muted = false; });   // only the ones we muted
+      mutedMedia = [];
+    }
+  }
+
   var readySent = false;
 
   var GameBridge = {
@@ -153,9 +208,11 @@
         if (typeof GameBridge.onResume === 'function') GameBridge.onResume();
         break;
       case 'MUTE':
+        setMuted(true);
         if (typeof GameBridge.onMute === 'function') GameBridge.onMute();
         break;
       case 'UNMUTE':
+        setMuted(false);
         if (typeof GameBridge.onUnmute === 'function') GameBridge.onUnmute();
         break;
     }
@@ -230,6 +287,7 @@
 
   // native apps call this from the WebView:  GameBridge.receive({ type: 'PAUSE' })
   GameBridge.receive = handle;
+  GameBridge.isMuted = function () { return isMuted; };
 
   window.addEventListener('load', function () {
     if (GameBridge.autoReady) GameBridge.ready();

@@ -53,10 +53,25 @@
                         sandbox="allow-scripts allow-same-origin allow-pointer-lock"
                         allow="autoplay; fullscreen; gamepad"
                         allowfullscreen></iframe>
-            </div>
 
-            <div class="toolbar">
-                <button class="btn btn-quiet" type="button" id="btn-restart">@include('partials.icon', ['name' => 'reload', 'size' => 15]) Restart</button>
+                {{-- controls inside the game box (also visible in full screen) --}}
+                <div class="stage-controls" role="toolbar" aria-label="Game controls">
+                    <button type="button" class="sc-btn" id="sc-restart" title="Restart" aria-label="Restart game">
+                        @include('partials.icon', ['name' => 'reload', 'size' => 18])
+                    </button>
+                    <button type="button" class="sc-btn" id="sc-mute" title="Mute" aria-label="Mute sound" aria-pressed="false">
+                        <span class="when-on">@include('partials.icon', ['name' => 'volume', 'size' => 19])</span>
+                        <span class="when-off">@include('partials.icon', ['name' => 'volume-off', 'size' => 19])</span>
+                    </button>
+                    <button type="button" class="sc-btn sc-like" id="sc-like" title="{{ $liked ? 'Liked' : 'Like' }}"
+                            aria-label="Like this game" aria-pressed="{{ $liked ? 'true' : 'false' }}">
+                        @include('partials.icon', ['name' => 'heart', 'size' => 18])
+                    </button>
+                    <button type="button" class="sc-btn" id="sc-full" title="Full screen" aria-label="Full screen">
+                        <span class="when-on">@include('partials.icon', ['name' => 'expand', 'size' => 18])</span>
+                        <span class="when-off">@include('partials.icon', ['name' => 'shrink', 'size' => 18])</span>
+                    </button>
+                </div>
             </div>
         </section>
 
@@ -102,51 +117,99 @@
         var stage = document.getElementById('stage');
         var slug = @json($game->slug);
 
-        document.getElementById('btn-fullscreen').addEventListener('click', function () {
-            if (document.fullscreenElement) { document.exitFullscreen(); return; }
-            (stage.requestFullscreen || stage.webkitRequestFullscreen || function () {}).call(stage);
-        });
-        document.getElementById('btn-restart').addEventListener('click', function () { frame.src = frame.src; });
-
-        // talk to the game (GameBridge)
         function send(type, data) {
             frame.contentWindow && frame.contentWindow.postMessage(data ? { type: type, data: data } : { type: type }, '*');
         }
+
+        // ---- full screen (header button + button in the game box) ----
+        function toggleFullscreen() {
+            if (document.fullscreenElement || document.webkitFullscreenElement) {
+                (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+                return;
+            }
+            var req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+            if (req) req.call(stage);
+        }
+        document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+        document.getElementById('sc-full').addEventListener('click', toggleFullscreen);
+        function onFullscreenChange() {
+            var on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            var b = document.getElementById('sc-full');
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            b.title = on ? 'Exit full screen' : 'Full screen';
+            b.setAttribute('aria-label', b.title);
+        }
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
+        // ---- restart ----
+        document.getElementById('sc-restart').addEventListener('click', function () { frame.src = frame.src; });
+
+        // ---- mute (remembered in this browser) ----
+        var muted = false;
+        try { muted = localStorage.getItem('gh-muted') === '1'; } catch (e) {}
+        var muteBtn = document.getElementById('sc-mute');
+        function showMute() {
+            muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+            muteBtn.title = muted ? 'Unmute' : 'Mute';
+            muteBtn.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
+        }
+        showMute();
+        muteBtn.addEventListener('click', function () {
+            muted = !muted;
+            try { localStorage.setItem('gh-muted', muted ? '1' : '0'); } catch (e) {}
+            showMute();
+            send(muted ? 'MUTE' : 'UNMUTE');
+        });
+
+        // ---- messages from the game (GameBridge) ----
         window.addEventListener('message', function (e) {
             if (e.source !== frame.contentWindow) return;
             var d = e.data || {};
             if (d.source !== 'gamehub' || d.slug !== slug) return;
-            if (d.type === 'GAME_READY') send('INIT', { platform: 'arcade' });
+            if (d.type === 'GAME_READY') {
+                send('INIT', { platform: 'arcade' });
+                if (muted) send('MUTE');                  // also after Restart
+            }
             if (d.type === 'GAME_OVER') {
                 document.getElementById('score-value').textContent = Number(d.score || 0).toLocaleString();
                 var box = document.getElementById('score');
                 box.classList.remove('show'); void box.offsetWidth; box.classList.add('show');
             }
+            if (d.type === 'EXIT' && (document.fullscreenElement || document.webkitFullscreenElement)) toggleFullscreen();
         });
         document.addEventListener('visibilitychange', function () { send(document.hidden ? 'PAUSE' : 'RESUME'); });
 
-        // like / unlike
-        var btn = document.getElementById('btn-like');
+        // ---- like (header button + heart in the game box stay in sync) ----
+        var likeBtn = document.getElementById('btn-like');
+        var heartBtn = document.getElementById('sc-like');
         var busy = false;
-        btn.addEventListener('click', function () {
+        function showLike(liked, likes) {
+            [likeBtn, heartBtn].forEach(function (b) { b.setAttribute('aria-pressed', liked ? 'true' : 'false'); });
+            document.getElementById('like-label').textContent = liked ? 'Liked' : 'Like';
+            heartBtn.title = liked ? 'Liked' : 'Like';
+            if (likes !== undefined) {
+                document.getElementById('like-count').textContent = Intl.NumberFormat('en', { notation: 'compact' }).format(likes);
+            }
+            if (liked) {
+                [likeBtn, heartBtn].forEach(function (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); });
+            }
+        }
+        function toggleLike() {
             if (busy) return;
             busy = true;
-            fetch(btn.dataset.url, {
+            fetch(likeBtn.dataset.url, {
                 method: 'POST',
                 headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, 'Accept': 'application/json' },
                 credentials: 'same-origin'
             })
             .then(function (r) { return r.json(); })
-            .then(function (res) {
-                if (!res.success) return;
-                btn.setAttribute('aria-pressed', res.liked ? 'true' : 'false');
-                document.getElementById('like-label').textContent = res.liked ? 'Liked' : 'Like';
-                document.getElementById('like-count').textContent = Intl.NumberFormat('en', { notation: 'compact' }).format(res.likes);
-                if (res.liked) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
-            })
+            .then(function (res) { if (res.success) showLike(res.liked, res.likes); })
             .catch(function () {})
             .finally(function () { busy = false; });
-        });
+        }
+        likeBtn.addEventListener('click', toggleLike);
+        heartBtn.addEventListener('click', toggleLike);
     })();
 </script>
 @endpush

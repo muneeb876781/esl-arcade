@@ -432,7 +432,7 @@ Example:
 |---|---|---|
 | `INIT` | `data`: any object, e.g. `{ "user_name": "Ali" }` | Passes info to the game. Never send tokens or keys. |
 | `PAUSE` / `RESUME` | — | Pause when your app goes to the background or a popup opens. |
-| `MUTE` / `UNMUTE` | — | Follow your app's sound setting. |
+| `MUTE` / `UNMUTE` | — | Follow your app's sound setting. Works on every game: the bridge silences its audio itself. |
 
 Web: `frame.contentWindow.postMessage({ type: 'PAUSE' }, '*')`. Native: `GameBridge.receive({ type: 'PAUSE' })`.
 

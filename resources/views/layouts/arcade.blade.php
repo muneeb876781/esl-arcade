@@ -4,8 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#202124" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f3f4f6">
     <title>@yield('title', config('gamehub.brand_title')) – {{ config('gamehub.brand_title') }}</title>
     <meta name="description" content="@yield('description', 'Free games you can play right in your browser.')">
     @include('partials.favicon')

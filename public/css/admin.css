@@ -3,19 +3,20 @@
    ============================================================ */
 
 :root {
-  --bg: #ffffff;
-  --side: #ffffff;
-  --surface: #ffffff;
-  --raised: #f1f3f4;
+  /* soft light: grey page, slightly lifted panels, gentler text */
+  --bg: #f3f4f6;
+  --side: #eceef1;
+  --surface: #fafbfc;
+  --raised: #e8eaee;
   --input: #ffffff;
-  --line: #e8eaed;
-  --line-strong: #dadce0;
-  --text: #202124;
-  --muted: #5f6368;
-  --faint: #80868b;
-  --accent: #01875f;
-  --accent-hover: #016e4e;
-  --accent-soft: #e6f4ee;
+  --line: #e1e4e8;
+  --line-strong: #d0d4da;
+  --text: #2b2f36;
+  --muted: #5f646d;
+  --faint: #858a93;
+  --accent: #0b7f5c;
+  --accent-hover: #086a4c;
+  --accent-soft: #dff0e8;
   --on-accent: #ffffff;
   --rose: #d93025;
   --live: #188038;
@@ -26,8 +27,8 @@
   --danger-soft: #fce8e6;
   --info: #1967d2;
   --info-soft: #e8f0fe;
-  --code-bg: #f1f3f4;
-  --shadow-1: 0 1px 2px rgba(60, 64, 67, .16), 0 1px 3px 1px rgba(60, 64, 67, .08);
+  --code-bg: #eceef1;
+  --shadow-1: 0 1px 2px rgba(40, 44, 52, .10), 0 1px 3px 1px rgba(40, 44, 52, .05);
 
   --font: "Google Sans", "Product Sans", Roboto, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;

@@ -38,9 +38,32 @@ class ArcadeController extends Controller
         $featured = Game::playable()->where('is_featured', true)->orderBy('sort_order')->first()
             ?? Game::playable()->orderByDesc('plays_count')->first();
 
+        // hero collage: featured game (big tile) + up to 8 more, games with pictures first
+        $collage  = collect();
+        $trending = collect();
+
+        if ($featured) {
+            $others = Game::playable()
+                ->where('id', '!=', $featured->id)
+                ->orderByRaw('thumbnail is null')
+                ->orderByDesc('plays_count')
+                ->limit(8)
+                ->get();
+
+            $collage = collect([$featured])->merge($others);
+
+            $trending = Game::playable()
+                ->where('id', '!=', $featured->id)
+                ->orderByDesc('plays_count')
+                ->limit(3)
+                ->get();
+        }
+
         return view('arcade.home', [
             'games'      => $games,
             'featured'   => $featured,
+            'collage'    => $collage,
+            'trending'   => $trending,
             'categories' => $this->categories(),
             'sort'       => $sort,
             'category'   => $category,

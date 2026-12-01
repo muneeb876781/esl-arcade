@@ -6,36 +6,65 @@
 <div class="wrap">
 
     @if ($featured && !$category && $search === '')
-        <section class="hero" aria-label="Featured game">
-            <a class="hero-card" href="{{ route('arcade.game', $featured->slug) }}">
-                @if ($featured->banner_url)
-                    <div class="hero-media" style="background-image: url('{{ $featured->banner_url }}')"></div>
-                @else
-                    <div class="hero-media hero-fallback"></div>
-                    <div class="hero-thumb">
-                        @if ($featured->thumbnail_url)
-                            <img src="{{ $featured->thumbnail_url }}" alt="" style="width: 100%; height: 100%; object-fit: cover;">
+        <section class="hero" aria-label="Featured games">
+            {{-- left: collage of games, the featured one big --}}
+            <div class="collage">
+                @foreach ($collage as $g)
+                    <a class="tile {{ $loop->first ? 'big' : '' }}" href="{{ route('arcade.game', $g->slug) }}"
+                       title="{{ $g->name }}" aria-label="{{ $g->name }}">
+                        @if ($g->thumbnail_url)
+                            <img src="{{ $g->thumbnail_url }}" alt="" loading="{{ $loop->index < 5 ? 'eager' : 'lazy' }}" decoding="async">
                         @else
-                            <span class="fallback hue-{{ $featured->id % 5 }}" style="font-size: 110px;">{{ Str::upper(Str::substr($featured->name, 0, 1)) }}</span>
+                            <span class="fallback hue-{{ $g->id % 5 }}" aria-hidden="true">{{ Str::upper(Str::substr($g->name, 0, 1)) }}</span>
                         @endif
+                        @if ($loop->first)
+                            <span class="tile-tag">{{ $featured->is_featured ? 'Featured' : 'Most played' }}</span>
+                        @endif
+                    </a>
+                @endforeach
+            </div>
+
+            {{-- right: featured game + trending --}}
+            <div class="hero-info">
+                <span class="hero-label">{{ $featured->is_featured ? 'Featured game' : 'Most played this week' }}</span>
+                <h1 class="hero-title">{{ $featured->name }}</h1>
+                <div class="meta hero-meta">
+                    @if ($featured->category)<span>{{ Str::title($featured->category) }}</span>@endif
+                    <span>{{ \App\Models\Game::shortNumber($featured->plays_count) }} plays</span>
+                    <span>@include('partials.icon', ['name' => 'heart', 'size' => 13]) {{ \App\Models\Game::shortNumber($featured->likes_count) }}</span>
+                </div>
+                @if ($featured->description)
+                    <p class="hero-desc">{{ Str::limit($featured->description, 160) }}</p>
+                @endif
+                <div class="hero-actions">
+                    <a class="btn btn-primary btn-lg" href="{{ route('arcade.game', $featured->slug) }}">@include('partials.icon', ['name' => 'play', 'size' => 15]) Play now</a>
+                </div>
+
+                @if ($trending->count())
+                    <div class="trending">
+                        <h2>Trending now</h2>
+                        @foreach ($trending as $t)
+                            <a class="trend-row" href="{{ route('arcade.game', $t->slug) }}">
+                                <span class="trend-icon">
+                                    @if ($t->thumbnail_url)
+                                        <img src="{{ $t->thumbnail_url }}" alt="" loading="lazy">
+                                    @else
+                                        <span class="fallback hue-{{ $t->id % 5 }}" aria-hidden="true">{{ Str::upper(Str::substr($t->name, 0, 1)) }}</span>
+                                    @endif
+                                </span>
+                                <span class="trend-text">
+                                    <b>{{ $t->name }}</b>
+                                    <span class="meta">
+                                        @if ($t->category)<span>{{ Str::title($t->category) }}</span>@endif
+                                        <span>{{ \App\Models\Game::shortNumber($t->plays_count) }} plays</span>
+                                    </span>
+                                </span>
+                                <span class="trend-go" aria-hidden="true">@include('partials.icon', ['name' => 'play', 'size' => 12])</span>
+                            </a>
+                        @endforeach
                     </div>
                 @endif
-
-                <div class="hero-body">
-                    <span class="hero-label">{{ $featured->is_featured ? 'Featured' : 'Most played' }}</span>
-                    <h1 class="hero-title">{{ $featured->name }}</h1>
-                    @if ($featured->description)
-                        <p class="hero-desc">{{ Str::limit($featured->description, 150) }}</p>
-                    @endif
-                    <div class="hero-actions">
-                        <span class="btn btn-primary">@include('partials.icon', ['name' => 'play', 'size' => 14]) Play now</span>
-                        <div class="meta">
-                            <span>{{ \App\Models\Game::shortNumber($featured->plays_count) }} plays</span>
-                            <span>@include('partials.icon', ['name' => 'heart', 'size' => 13]) {{ \App\Models\Game::shortNumber($featured->likes_count) }}</span>
-                        </div>
-                    </div>
-                </div>
-            </a>
+            </div>
         </section>
     @endif
 
