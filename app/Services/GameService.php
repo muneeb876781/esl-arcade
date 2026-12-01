@@ -77,6 +77,8 @@ class GameService
     // $engine: 'html5' or 'unity' (what the admin picked; a Unity build is detected either way)
     public function uploadVersion(Game $game, UploadedFile $zipFile, ?int $userId = null, ?string $notes = null, string $engine = 'html5'): GameVersion
     {
+        $this->checkWritable();
+
         $version = (int) $game->versions()->max('version') + 1;
         $relPath = $game->slug . '/v' . $version;
         $target  = $this->gamesPath() . '/' . $relPath;
@@ -129,6 +131,36 @@ class GameService
     // ============================================================
     // Validate + extract a zip safely. Returns info about the files.
     // ============================================================
+
+    // Clear message instead of "mkdir(): Permission denied" when the web server can't write
+    public function checkWritable(): void
+    {
+        $folders = [
+            $this->gamesPath(),
+            Storage::disk('local')->path(''),
+            Storage::disk('public')->path(''),
+        ];
+
+        foreach ($folders as $dir) {
+            $dir = rtrim($dir, '/\\');
+
+            if (!is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+
+            if (!is_dir($dir) || !is_writable($dir)) {
+                $user = function_exists('posix_geteuid') && function_exists('posix_getpwuid')
+                    ? (posix_getpwuid(posix_geteuid())['name'] ?? 'www-data')
+                    : 'www-data';
+
+                throw new \RuntimeException(
+                    "The server can't write to {$dir}. Give the web server user ({$user}) write access, e.g. "
+                    . "sudo chown -R \$USER:{$user} public/games storage bootstrap/cache && "
+                    . 'sudo find public/games storage bootstrap/cache -type d -exec chmod 2775 {} \\;'
+                );
+            }
+        }
+    }
 
     // $large = Unity build: uses the bigger Unity size limits
     public function extractZip(string $zipPath, string $target, bool $large = false): array
