@@ -37,7 +37,7 @@
             <nav class="catbar" aria-label="Categories">
                 <div class="wrap">
                     <a href="{{ route('home') }}" class="{{ request()->routeIs('home') && empty($category) && empty($search) ? 'on' : '' }}">
-                        <span class="cat-icon cat-home" aria-hidden="true">@include('partials.icon', ['name' => 'home', 'size' => 16])</span>For you
+                        <span class="cat-icon cat-home" aria-hidden="true">@include('partials.icon', ['name' => 'home', 'size' => 13])</span>For you
                     </a>
                     @foreach ($categories as $cat => $icon)
                         <a href="{{ route('home', ['category' => $cat]) }}" class="{{ ($category ?? null) === $cat ? 'on' : '' }}">
