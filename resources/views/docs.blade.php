@@ -12,7 +12,7 @@
 
         .toc { position: sticky; top: 88px; align-self: start; max-height: calc(100vh - 110px); overflow: auto; }
         .toc b { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin: 0 0 8px 16px; }
-        .toc a { display: block; padding: 8px 16px; border-radius: 999px; color: var(--muted); font-size: 14px; font-weight: 500; }
+        .toc a { display: block; padding: 8px 16px; border-radius: 10px; color: var(--muted); font-size: 14px; font-weight: 500; }
         .toc a:hover { color: var(--text); background: var(--raised); }
         .toc a.on { color: var(--accent); background: var(--accent-soft); }
 
@@ -36,7 +36,7 @@
         .doc code { font: 13px "Roboto Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--raised); padding: 2px 6px; border-radius: 6px; color: var(--text); }
         .doc pre { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; overflow-x: auto; margin: 0 0 18px; }
         .doc pre code { background: none; padding: 0; font-size: 13px; line-height: 1.6; white-space: pre; }
-        .copy { position: absolute; top: 8px; right: 8px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--accent); font-size: 12px; font-weight: 500; cursor: pointer; opacity: 0; transition: opacity .15s ease; }
+        .copy { position: absolute; top: 8px; right: 8px; height: 30px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--accent); font-size: 12px; font-weight: 500; cursor: pointer; opacity: 0; transition: opacity .15s ease; }
         .doc pre:hover .copy, .copy:focus-visible { opacity: 1; }
         .copy:hover { background: var(--accent-soft); }
 

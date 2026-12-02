@@ -16,7 +16,7 @@
             font: 15px/1.55 "Google Sans", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
         }
         .box { max-width: 320px; }
-        .icon { width: 48px; height: 48px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--accent); }
+        .icon { width: 48px; height: 48px; margin: 0 auto 14px; border-radius: 12px; display: grid; place-items: center; background: var(--soft); color: var(--accent); }
         p { margin: 0; color: var(--muted); }
     </style>
 </head>
