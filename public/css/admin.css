@@ -304,3 +304,9 @@ code, .mono { font-family: var(--mono); font-size: 12px; background: var(--code-
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* logo: dark letters in light mode, light letters in dark mode */
+.logo-img { display: block; width: auto; max-width: none; }
+.logo-on-dark { display: none; }
+html[data-theme="dark"] .logo-on-light { display: none; }
+html[data-theme="dark"] .logo-on-dark { display: block; }

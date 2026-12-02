@@ -3,8 +3,8 @@
 return [
 
     // Name shown as the logo (text only) and in page titles
-    'brand'       => env('APP_BRAND', 'ARCADE PLAY'),
-    'brand_title' => env('APP_BRAND_TITLE', 'Arcade Play'),
+    'brand'       => env('APP_BRAND', 'TNZ PLAY'),
+    'brand_title' => env('APP_BRAND_TITLE', 'TNZ Play'),
 
     // Folder where extracted games live (served as /games/... by the web server).
     // Game links are built from the current host automatically:

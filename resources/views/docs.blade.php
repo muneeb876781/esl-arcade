@@ -62,7 +62,7 @@
 <body>
     <header class="topbar">
         <div class="wrap bar">
-            <a class="logo" href="{{ route('home') }}" aria-label="{{ config('gamehub.brand_title') }} home">{{ config('gamehub.brand') }}</a>
+            <a class="logo" href="{{ route('home') }}" aria-label="{{ config('gamehub.brand_title') }} home">@include('partials.logo', ['height' => 26])</a>
             <nav class="topnav" aria-label="Site">
                 <a href="{{ route('home') }}">Arcade</a>
                 <a href="{{ route('docs') }}" class="on">API docs</a>

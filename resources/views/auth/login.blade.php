@@ -14,7 +14,7 @@
     <div class="login-tools">@include('partials.theme-toggle')</div>
     <div class="login-card">
         <div class="login-body">
-            <div class="brand login-brand">{{ config('gamehub.brand') }}</div>
+            <div class="brand login-brand">@include('partials.logo', ['height' => 30])</div>
             <h1>Admin</h1>
             <p>Log in to manage games and API keys.</p>
 

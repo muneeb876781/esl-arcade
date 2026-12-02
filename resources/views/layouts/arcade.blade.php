@@ -15,7 +15,7 @@
 <body>
     <header class="topbar {{ !empty($search) ? 'searching' : '' }}" id="topbar">
         <div class="wrap bar">
-            <a class="logo" href="{{ route('home') }}" aria-label="{{ config('gamehub.brand_title') }} home">{{ config('gamehub.brand') }}</a>
+            <a class="logo" href="{{ route('home') }}" aria-label="{{ config('gamehub.brand_title') }} home">@include('partials.logo', ['height' => 26])</a>
 
             <div class="top-tools">
                 <form class="search" action="{{ route('home') }}" method="GET" role="search" id="search-form"

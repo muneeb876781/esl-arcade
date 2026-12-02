@@ -13,7 +13,7 @@
 <body>
 <div class="shell">
     <aside class="side">
-        <a class="brand" href="{{ route('dashboard') }}">{{ config('gamehub.brand') }}</a>
+        <a class="brand" href="{{ route('dashboard') }}" aria-label="{{ config('gamehub.brand_title') }} dashboard">@include('partials.logo', ['height' => 22])</a>
 
         <nav class="nav" aria-label="Admin">
             <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'on' : '' }}">
