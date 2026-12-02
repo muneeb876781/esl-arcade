@@ -14,6 +14,6 @@
     <h3 class="card-name">{{ $game->name }}</h3>
     <div class="meta">
         @if ($game->category)<span>{{ Str::title($game->category) }}</span>@endif
-        <span title="{{ number_format($game->plays_count) }} plays">{{ \App\Models\Game::shortNumber($game->plays_count) }} plays</span>
+        @include('arcade._plays', ['n' => $game->plays_count])
     </div>
 </a>

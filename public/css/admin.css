@@ -100,8 +100,10 @@ a:hover { text-decoration: underline; }
 
 .icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; flex-shrink: 0; }
 .icon-btn:hover { background: var(--raised); color: var(--text); }
+.icon-btn svg { display: block; }
+.theme-icon { display: flex; align-items: center; justify-content: center; line-height: 0; }
 .theme-dark-icon { display: none; }
-html[data-theme="dark"] .theme-dark-icon { display: block; }
+html[data-theme="dark"] .theme-dark-icon { display: flex; }
 html[data-theme="dark"] .theme-light-icon { display: none; }
 
 .main { padding: 28px clamp(20px, 2.6vw, 48px) 64px; min-width: 0; }

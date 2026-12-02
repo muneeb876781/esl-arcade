@@ -43,7 +43,8 @@
                                 <span class="spot-label">{{ $s->is_featured ? 'Featured' : 'Popular' }}</span>
                                 <b class="spot-name">{{ $s->name }}</b>
                                 <span class="spot-meta">
-                                    @if ($s->category){{ Str::title($s->category) }} &nbsp;·&nbsp; @endif{{ \App\Models\Game::shortNumber($s->plays_count) }} plays
+                                    @if ($s->category)<span>{{ Str::title($s->category) }}</span>@endif
+                                    @include('arcade._plays', ['n' => $s->plays_count])
                                 </span>
                                 <span class="spot-play">@include('partials.icon', ['name' => 'play', 'size' => 14]) Play</span>
                             </span>
@@ -67,7 +68,7 @@
                 <h1 class="hero-title">{{ $featured->name }}</h1>
                 <div class="meta hero-meta">
                     @if ($featured->category)<span>{{ Str::title($featured->category) }}</span>@endif
-                    <span>{{ \App\Models\Game::shortNumber($featured->plays_count) }} plays</span>
+                    @include('arcade._plays', ['n' => $featured->plays_count])
                     <span>@include('partials.icon', ['name' => 'heart', 'size' => 13]) {{ \App\Models\Game::shortNumber($featured->likes_count) }}</span>
                 </div>
                 @if ($featured->description)
@@ -82,20 +83,7 @@
                         <h2>Trending now</h2>
                         @foreach ($trending as $t)
                             <a class="trend-row" href="{{ route('arcade.game', $t->slug) }}">
-                                <span class="trend-icon">
-                                    @if ($t->thumbnail_url)
-                                        <img src="{{ $t->thumbnail_url }}" alt="" loading="lazy">
-                                    @else
-                                        <span class="fallback hue-{{ $t->id % 5 }}" aria-hidden="true">{{ Str::upper(Str::substr($t->name, 0, 1)) }}</span>
-                                    @endif
-                                </span>
-                                <span class="trend-text">
-                                    <b>{{ $t->name }}</b>
-                                    <span class="meta">
-                                        @if ($t->category)<span>{{ Str::title($t->category) }}</span>@endif
-                                        <span>{{ \App\Models\Game::shortNumber($t->plays_count) }} plays</span>
-                                    </span>
-                                </span>
+                                @include('arcade._row', ['game' => $t])
                                 <span class="trend-go" aria-hidden="true">@include('partials.icon', ['name' => 'play', 'size' => 12])</span>
                             </a>
                         @endforeach
@@ -105,7 +93,41 @@
         </section>
     @endif
 
-    <section aria-label="Games">
+    {{-- home only: sections that break up the long list --}}
+    @if (!$category && $search === '')
+
+        @if ($topCharts->count() >= 4)
+            <section class="charts" aria-labelledby="charts-title">
+                <div class="section-head">
+                    <h2 id="charts-title">Top charts</h2>
+                    <a class="see-all" href="{{ route('home', ['sort' => 'popular']) }}#all">See all @include('partials.icon', ['name' => 'next', 'size' => 16])</a>
+                </div>
+                <ol class="chart-list">
+                    @foreach ($topCharts as $g)
+                        <li>
+                            <a class="chart-row" href="{{ route('arcade.game', $g->slug) }}">
+                                <span class="rank">{{ $loop->iteration }}</span>
+                                @include('arcade._row', ['game' => $g])
+                            </a>
+                        </li>
+                    @endforeach
+                </ol>
+            </section>
+        @endif
+
+        @if ($newest->count() >= 4)
+            @include('arcade._shelf', ['title' => 'New games', 'list' => $newest, 'style' => 'cards',
+                'more' => route('home', ['sort' => 'new']) . '#all'])
+        @endif
+
+        @foreach ($shelves as $cat => $list)
+            @include('arcade._shelf', ['title' => Str::title($cat) . ' games', 'list' => $list,
+                'style' => $loop->odd ? 'list' : 'cards',
+                'more' => route('home', ['category' => $cat])])
+        @endforeach
+    @endif
+
+    <section aria-label="Games" id="all">
         <div class="section-head">
             <h2>
                 @if ($search !== '')
@@ -129,7 +151,7 @@
             <div class="empty">
                 @if ($search !== '')
                     <strong>No games match “{{ $search }}”</strong>
-                    Try a shorter name, or <a href="{{ route('home') }}">see all games</a>.
+                    Check the spelling or try one word, or <a href="{{ route('home') }}">see all games</a>.
                 @else
                     <strong>No games here yet</strong>
                     New games appear as soon as they're published.
@@ -140,10 +162,6 @@
                 @foreach ($games as $game)
                     @include('arcade._card', ['game' => $game])
                 @endforeach
-            </div>
-            <div class="empty" id="no-results" hidden>
-                <strong>No games match “<span id="no-results-q"></span>”</strong>
-                Try a shorter name.
             </div>
         @endif
     </section>
@@ -180,25 +198,24 @@
         start();
     })();
 
-    // instant filter while typing (Enter still searches on the server)
-    (function () {
-        var input = document.getElementById('game-search');
-        var grid = document.getElementById('game-grid');
-        if (!input || !grid) return;
-        var cards = grid.querySelectorAll('.card');
-        var empty = document.getElementById('no-results');
 
-        input.addEventListener('input', function () {
-            var q = input.value.trim().toLowerCase();
-            var shown = 0;
-            cards.forEach(function (c) {
-                var match = !q || c.dataset.name.indexOf(q) !== -1;
-                c.hidden = !match;
-                if (match) shown++;
-            });
-            empty.hidden = shown !== 0;
-            document.getElementById('no-results-q').textContent = input.value.trim();
-        });
-    })();
+    // shelf arrows: scroll a row by most of its width; hide arrows a row doesn't need
+    document.querySelectorAll('.shelf').forEach(function (shelf) {
+        var row = shelf.querySelector('.shelf-row');
+        var prev = shelf.querySelector('.shelf-btn.prev');
+        var next = shelf.querySelector('.shelf-btn.next');
+        if (!row || !prev || !next) return;
+        function update() {
+            var max = row.scrollWidth - row.clientWidth - 2;
+            prev.disabled = row.scrollLeft <= 2;
+            next.disabled = row.scrollLeft >= max;
+            prev.parentNode.classList.toggle('no-scroll', max <= 0);
+        }
+        prev.addEventListener('click', function () { row.scrollBy({ left: -row.clientWidth * .85, behavior: 'smooth' }); });
+        next.addEventListener('click', function () { row.scrollBy({ left: row.clientWidth * .85, behavior: 'smooth' }); });
+        row.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        update();
+    });
 </script>
 @endpush

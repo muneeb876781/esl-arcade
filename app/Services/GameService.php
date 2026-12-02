@@ -668,4 +668,84 @@ class GameService
 
         rmdir($dir);
     }
+
+    // ---------- search ----------
+
+    // Forgiving search: finds "untangle" for "untangel", "ten pair" for "tenpair", "pipe" for "pipes".
+    // Returns the matching games, best match first. Fine for a catalogue of a few hundred games.
+    public function searchGames($games, string $query)
+    {
+        $q = $this->searchText($query);
+        if ($q === '') {
+            return $games;
+        }
+        $words = explode(' ', $q);
+
+        $scored = [];
+        foreach ($games as $game) {
+            $name     = $this->searchText($game->name);
+            $category = $this->searchText((string) $game->category);
+            $about    = $this->searchText((string) $game->description);
+            $nameWords = explode(' ', $name);
+
+            $score = 0;
+
+            // whole query
+            if (str_starts_with($name, $q)) {
+                $score += 120;
+            } elseif (str_contains($name, $q) || str_contains(str_replace(' ', '', $name), str_replace(' ', '', $q))) {
+                $score += 90;
+            } elseif ($category !== '' && str_contains($category, $q)) {
+                $score += 50;
+            } else {
+                similar_text(str_replace(' ', '', $name), str_replace(' ', '', $q), $percent);
+                if ($percent >= 70) {
+                    $score += (int) $percent - 10;
+                }
+            }
+
+            // each word must match something (name word, category, or description)
+            $matched = 0;
+            foreach ($words as $w) {
+                $best = 0;
+                foreach ($nameWords as $nw) {
+                    if (str_starts_with($nw, $w)) {
+                        $best = max($best, 30);
+                    } elseif (strlen($w) >= 3 && str_contains($nw, $w)) {
+                        $best = max($best, 22);
+                    } elseif (strlen($w) >= 4 && levenshtein($w, substr($nw, 0, strlen($w) + 1)) <= (strlen($w) >= 7 ? 2 : 1)) {
+                        $best = max($best, 18);           // typo: one or two letters off
+                    }
+                }
+                if (!$best && $category !== '' && (str_starts_with($category, $w) || (strlen($w) >= 4 && levenshtein($w, $category) <= 1))) {
+                    $best = 14;
+                }
+                if (!$best && strlen($w) >= 4 && preg_match('/\b' . preg_quote($w, '/') . '/', $about)) {
+                    $best = 6;
+                }
+                if ($best) {
+                    $matched++;
+                    $score += $best;
+                }
+            }
+
+            if ($score > 0 && ($matched === count($words) || $score >= 60)) {
+                $scored[] = ['game' => $game, 'score' => $score];
+            }
+        }
+
+        // best score first; keep the original order (sort chips) for equal scores
+        usort($scored, fn ($a, $b) => $b['score'] <=> $a['score']);
+
+        return collect(array_column($scored, 'game'));
+    }
+
+    // lowercase letters/numbers only, single spaces
+    private function searchText(string $text): string
+    {
+        $text = strtolower($text);
+        $text = preg_replace('/[^a-z0-9]+/', ' ', $text);
+
+        return trim($text);
+    }
 }

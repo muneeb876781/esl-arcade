@@ -21,8 +21,7 @@ class ArcadeController extends Controller
         $search   = trim((string) $request->q);
 
         $query = Game::playable()
-            ->when($category, fn ($q) => $q->where('category', $category))
-            ->when($search !== '', fn ($q) => $q->where('name', 'like', '%' . $search . '%'));
+            ->when($category, fn ($q) => $q->where('category', $category));
 
         if ($sort === 'new') {
             $query->orderByDesc('created_at');
@@ -33,6 +32,26 @@ class ArcadeController extends Controller
         }
 
         $games = $query->get();
+
+        if ($search !== '') {
+            $games = $this->games->searchGames($games, $search);   // forgiving: typos, partial names
+        }
+
+        // sections under the hero (home page only): top charts, new games, one row per category
+        $topCharts = collect();
+        $newest    = collect();
+        $shelves   = collect();
+
+        if (!$category && $search === '') {
+            $byPlays   = Game::playable()->orderByDesc('plays_count')->get();
+            $topCharts = $byPlays->take(9);
+            $newest    = $byPlays->sortByDesc('created_at')->take(12)->values();
+            $shelves   = $byPlays->filter(fn ($g) => $g->category)
+                ->groupBy('category')
+                ->filter(fn ($list) => $list->count() >= 3)
+                ->sortByDesc(fn ($list) => $list->sum('plays_count'))
+                ->map(fn ($list) => $list->take(14)->values());
+        }
 
         // hero: a featured game, otherwise the most played one
         $featured = Game::playable()->where('is_featured', true)->orderBy('sort_order')->first()
@@ -77,10 +96,35 @@ class ArcadeController extends Controller
             'collage'    => $collage,
             'trending'   => $trending,
             'spotlight'  => $spotlight,
+            'topCharts'  => $topCharts,
+            'newest'     => $newest,
+            'shelves'    => $shelves,
             'categories' => $this->categories(),
             'sort'       => $sort,
             'category'   => $category,
             'search'     => $search,
+        ]);
+    }
+
+    // GET /search/suggest?q=  -> up to 6 games for the search box dropdown
+    public function suggest(Request $request)
+    {
+        $search = trim((string) $request->q);
+        if (mb_strlen($search) < 2) {
+            return response()->json(['success' => true, 'games' => []]);
+        }
+
+        $games = $this->games->searchGames(Game::playable()->orderByDesc('plays_count')->get(), $search)->take(6);
+
+        return response()->json([
+            'success' => true,
+            'games'   => $games->map(fn ($g) => [
+                'name'     => $g->name,
+                'url'      => route('arcade.game', $g->slug),
+                'category' => $g->category ? Str::title($g->category) : null,
+                'icon'     => $g->thumbnail_url,
+                'plays'    => Game::shortNumber($g->plays_count),
+            ])->values(),
         ]);
     }
 

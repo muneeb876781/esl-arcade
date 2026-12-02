@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 // Public arcade
 // ------------------------------------------------------------
 Route::get('/', [ArcadeController::class, 'home'])->name('home');
+Route::get('search/suggest', [ArcadeController::class, 'suggest'])->middleware('throttle:60,1')->name('arcade.suggest');
 Route::get('game/{slug}', [ArcadeController::class, 'game'])->where('slug', '[A-Za-z0-9_-]+')->name('arcade.game');
 Route::get('docs', [DocsController::class, 'show'])->name('docs');   // API guide (docs/API.md)
 Route::post('game/{slug}/like', [ArcadeController::class, 'like'])

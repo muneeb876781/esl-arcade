@@ -61,7 +61,7 @@
 </head>
 <body>
     <header class="topbar">
-        <div class="wrap">
+        <div class="wrap bar">
             <a class="logo" href="{{ route('home') }}" aria-label="{{ config('gamehub.brand_title') }} home">{{ config('gamehub.brand') }}</a>
             <nav class="topnav" aria-label="Site">
                 <a href="{{ route('home') }}">Arcade</a>
