@@ -411,7 +411,7 @@ html[data-theme="dark"] .hue-4 { background: #1f3b40; color: #78d9ec; }
 }
 
 /* slider: popular games, sideways */
-.slider .shelf-row { grid-auto-columns: clamp(240px, 21vw, 320px); gap: 18px; }
+.slider .shelf-row { grid-auto-columns: clamp(150px, 11.5vw, 200px); gap: 18px; }
 .slide { display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow-card); transition: box-shadow .2s ease, transform .2s ease; }
 .slide:hover { box-shadow: var(--shadow-card-hover); transform: translateY(-2px); }
 .slide:hover .art-icon { transform: translate(-50%, -50%) rotate(0deg) scale(1.04); }
@@ -600,7 +600,7 @@ html[data-theme="dark"] .hue-4 { background: #1f3b40; color: #78d9ec; }
   .charts .chart-list { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; padding: 8px; border-radius: 20px; }
   .chart-list li:nth-child(n+6) { display: none; }
   .shelf-tools .shelf-btn { display: none; }
-  .slider .shelf-row { grid-auto-columns: 78%; gap: 12px; }
+  .slider .shelf-row { grid-auto-columns: 36%; gap: 10px; }
   .fr-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .fr-big .art { aspect-ratio: 16 / 9; }
   .fr-foot { padding: 12px 14px; gap: 10px; }

@@ -113,7 +113,7 @@
     @if (!$category && $search === '')
 
         @if ($slider->count() >= 4)
-            <section class="shelf slider" aria-label="Popular right now">
+            <section class="shelf shelf-cards slider" aria-label="Popular right now">
                 <div class="section-head">
                     <h2>Popular right now</h2>
                     <div class="shelf-tools">
@@ -123,16 +123,8 @@
                     </div>
                 </div>
                 <div class="shelf-row">
-                    @foreach ($slider as $g)
-                        <a class="slide" href="{{ route('arcade.game', $g->slug) }}">
-                            @include('arcade._art', ['game' => $g])
-                            <span class="slide-foot">
-                                <span class="slide-text"><b>{{ $g->name }}</b>
-                                    <span class="meta">@if ($g->category)<span>{{ Str::title($g->category) }}</span>@endif @include('arcade._plays', ['n' => $g->plays_count])</span>
-                                </span>
-                                <span class="trend-go" aria-hidden="true">@include('partials.icon', ['name' => 'play', 'size' => 12])</span>
-                            </span>
-                        </a>
+                    @foreach ($slider as $game)
+                        @include('arcade._card', ['game' => $game])
                     @endforeach
                 </div>
             </section>
