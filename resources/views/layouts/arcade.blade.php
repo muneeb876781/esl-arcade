@@ -17,15 +17,6 @@
         <div class="wrap bar">
             <a class="logo" href="{{ route('home') }}" aria-label="{{ config('gamehub.brand_title') }} home">{{ config('gamehub.brand') }}</a>
 
-            @if (!empty($categories) && $categories->count())
-                <nav class="topnav" aria-label="Categories">
-                    <a href="{{ route('home') }}" class="{{ request()->routeIs('home') && empty($category) && empty($search) ? 'on' : '' }}">For you</a>
-                    @foreach ($categories as $cat)
-                        <a href="{{ route('home', ['category' => $cat]) }}" class="{{ ($category ?? null) === $cat ? 'on' : '' }}">{{ Str::title($cat) }}</a>
-                    @endforeach
-                </nav>
-            @endif
-
             <div class="top-tools">
                 <form class="search" action="{{ route('home') }}" method="GET" role="search" id="search-form"
                       data-suggest="{{ route('arcade.suggest') }}">
@@ -41,13 +32,19 @@
             </div>
         </div>
 
-        {{-- phones: categories as a sideways row under the bar --}}
+        {{-- category tiles: a sideways-scrolling row under the bar --}}
         @if (!empty($categories) && $categories->count())
             <nav class="catbar" aria-label="Categories">
                 <div class="wrap">
-                    <a href="{{ route('home') }}" class="{{ request()->routeIs('home') && empty($category) && empty($search) ? 'on' : '' }}">For you</a>
-                    @foreach ($categories as $cat)
-                        <a href="{{ route('home', ['category' => $cat]) }}" class="{{ ($category ?? null) === $cat ? 'on' : '' }}">{{ Str::title($cat) }}</a>
+                    <a href="{{ route('home') }}" class="{{ request()->routeIs('home') && empty($category) && empty($search) ? 'on' : '' }}">
+                        <span class="cat-icon cat-home" aria-hidden="true">@include('partials.icon', ['name' => 'home', 'size' => 16])</span>For you
+                    </a>
+                    @foreach ($categories as $cat => $icon)
+                        <a href="{{ route('home', ['category' => $cat]) }}" class="{{ ($category ?? null) === $cat ? 'on' : '' }}">
+                            <span class="cat-icon" aria-hidden="true">
+                                @if ($icon)<img src="{{ $icon }}" alt="" loading="lazy">@else{{ Str::upper(Str::substr($cat, 0, 1)) }}@endif
+                            </span>{{ Str::title($cat) }}
+                        </a>
                     @endforeach
                 </div>
             </nav>

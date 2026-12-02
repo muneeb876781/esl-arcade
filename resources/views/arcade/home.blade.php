@@ -62,29 +62,45 @@
             @endif
             </div>
 
-            {{-- right: featured game + trending --}}
+            {{-- right: featured game + trending, one panel the same height as the left --}}
             <div class="hero-info">
                 <span class="hero-label">{{ $featured->is_featured ? 'Featured game' : 'Most played this week' }}</span>
-                <h1 class="hero-title">{{ $featured->name }}</h1>
-                <div class="meta hero-meta">
-                    @if ($featured->category)<span>{{ Str::title($featured->category) }}</span>@endif
-                    @include('arcade._plays', ['n' => $featured->plays_count])
-                    <span>@include('partials.icon', ['name' => 'heart', 'size' => 13]) {{ \App\Models\Game::shortNumber($featured->likes_count) }}</span>
+                <div class="hi-head">
+                    <span class="hi-icon">
+                        @if ($featured->thumbnail_url)
+                            <img src="{{ $featured->thumbnail_url }}" alt="">
+                        @else
+                            <span class="fallback hue-{{ $featured->id % 5 }}" aria-hidden="true">{{ Str::upper(Str::substr($featured->name, 0, 1)) }}</span>
+                        @endif
+                    </span>
+                    <span class="hi-title">
+                        <h1 class="hero-title">{{ $featured->name }}</h1>
+                        <span class="meta hero-meta">
+                            @if ($featured->category)<span>{{ Str::title($featured->category) }}</span>@endif
+                            @include('arcade._plays', ['n' => $featured->plays_count])
+                            <span>@include('partials.icon', ['name' => 'heart', 'size' => 12]) <span id="hero-likes">{{ \App\Models\Game::shortNumber($featured->likes_count) }}</span></span>
+                        </span>
+                    </span>
                 </div>
                 @if ($featured->description)
-                    <p class="hero-desc">{{ Str::limit($featured->description, 160) }}</p>
+                    <p class="hero-desc">{{ Str::limit($featured->description, 150) }}</p>
                 @endif
                 <div class="hero-actions">
-                    <a class="btn btn-primary btn-lg" href="{{ route('arcade.game', $featured->slug) }}">@include('partials.icon', ['name' => 'play', 'size' => 15]) Play now</a>
+                    <a class="btn btn-primary btn-lg" href="{{ route('arcade.game', $featured->slug) }}">@include('partials.icon', ['name' => 'play', 'size' => 14]) Play now</a>
+                    <button type="button" class="hero-like" id="hero-like" aria-label="Like {{ $featured->name }}"
+                            aria-pressed="{{ $featuredLiked ? 'true' : 'false' }}" data-url="{{ route('arcade.like', $featured->slug) }}">
+                        @include('partials.icon', ['name' => 'heart', 'size' => 16])
+                    </button>
                 </div>
 
                 @if ($trending->count())
                     <div class="trending">
-                        <h2>Trending now</h2>
+                        <div class="trending-head"><h2>Trending now</h2><a class="see-all" href="{{ route('home', ['sort' => 'popular']) }}#all">See all</a></div>
                         @foreach ($trending as $t)
                             <a class="trend-row" href="{{ route('arcade.game', $t->slug) }}">
+                                <span class="rank">{{ $loop->iteration }}</span>
                                 @include('arcade._row', ['game' => $t])
-                                <span class="trend-go" aria-hidden="true">@include('partials.icon', ['name' => 'play', 'size' => 12])</span>
+                                <span class="trend-play">Play</span>
                             </a>
                         @endforeach
                     </div>
@@ -93,40 +109,83 @@
         </section>
     @endif
 
-    {{-- home only: sections that break up the long list --}}
+    {{-- home only: a slider, one feature row per category, then compact strips --}}
     @if (!$category && $search === '')
 
-        @if ($topCharts->count() >= 4)
-            <section class="charts" aria-labelledby="charts-title">
+        @if ($slider->count() >= 4)
+            <section class="shelf slider" aria-label="Popular right now">
                 <div class="section-head">
-                    <h2 id="charts-title">Top charts</h2>
-                    <a class="see-all" href="{{ route('home', ['sort' => 'popular']) }}#all">See all @include('partials.icon', ['name' => 'next', 'size' => 16])</a>
+                    <h2>Popular right now</h2>
+                    <div class="shelf-tools">
+                        <a class="see-all" href="{{ route('home', ['sort' => 'popular']) }}#all">See all @include('partials.icon', ['name' => 'next', 'size' => 16])</a>
+                        <button class="shelf-btn prev" type="button" aria-label="Scroll popular games left">@include('partials.icon', ['name' => 'back', 'size' => 18])</button>
+                        <button class="shelf-btn next" type="button" aria-label="Scroll popular games right">@include('partials.icon', ['name' => 'next', 'size' => 18])</button>
+                    </div>
                 </div>
-                <ol class="chart-list">
-                    @foreach ($topCharts as $g)
-                        <li>
-                            <a class="chart-row" href="{{ route('arcade.game', $g->slug) }}">
-                                <span class="rank">{{ $loop->iteration }}</span>
-                                @include('arcade._row', ['game' => $g])
-                            </a>
-                        </li>
+                <div class="shelf-row">
+                    @foreach ($slider as $g)
+                        <a class="slide" href="{{ route('arcade.game', $g->slug) }}">
+                            @include('arcade._art', ['game' => $g])
+                            <span class="slide-foot">
+                                <span class="slide-text"><b>{{ $g->name }}</b>
+                                    <span class="meta">@if ($g->category)<span>{{ Str::title($g->category) }}</span>@endif @include('arcade._plays', ['n' => $g->plays_count])</span>
+                                </span>
+                                <span class="trend-go" aria-hidden="true">@include('partials.icon', ['name' => 'play', 'size' => 12])</span>
+                            </span>
+                        </a>
                     @endforeach
-                </ol>
+                </div>
             </section>
         @endif
 
-        @if ($newest->count() >= 4)
-            @include('arcade._shelf', ['title' => 'New games', 'list' => $newest, 'style' => 'cards',
-                'more' => route('home', ['sort' => 'new']) . '#all'])
+        @foreach ($rows as $cat => $row)
+            @php $big = $row['big']; @endphp
+            <section class="feature-row {{ $loop->even ? 'flip' : '' }}" aria-label="{{ Str::title($cat) }} games">
+                <div class="section-head">
+                    <h2>{{ Str::title($cat) }} games</h2>
+                    <a class="see-all" href="{{ route('home', ['category' => $cat]) }}">See all {{ $row['count'] }} @include('partials.icon', ['name' => 'next', 'size' => 16])</a>
+                </div>
+                <div class="fr-grid">
+                    <a class="fr-big" href="{{ route('arcade.game', $big->slug) }}">
+                        @include('arcade._art', ['game' => $big])
+                        <span class="fr-foot">
+                            <span class="hi-icon small">
+                                @if ($big->thumbnail_url)<img src="{{ $big->thumbnail_url }}" alt="">@else<span class="fallback hue-{{ $big->id % 5 }}" aria-hidden="true">{{ Str::upper(Str::substr($big->name, 0, 1)) }}</span>@endif
+                            </span>
+                            <span class="fr-text">
+                                <span class="fr-label">{{ $big->is_featured ? 'Featured' : 'Top in ' . Str::lower($cat) }}</span>
+                                <b>{{ $big->name }}</b>
+                                <span class="meta">@include('arcade._plays', ['n' => $big->plays_count])</span>
+                            </span>
+                            <span class="btn btn-primary">Play</span>
+                        </span>
+                    </a>
+                    @foreach ($row['games'] as $game)
+                        @include('arcade._card', ['game' => $game])
+                    @endforeach
+                </div>
+            </section>
+
+            {{-- after the first row: the newest game as a slim banner --}}
+            @if ($loop->first && $latest)
+                @include('arcade._strip', ['game' => $latest])
+            @endif
+        @endforeach
+
+        @if ($rows->isEmpty() && $latest)
+            @include('arcade._strip', ['game' => $latest])
         @endif
 
-        @foreach ($shelves as $cat => $list)
-            @include('arcade._shelf', ['title' => Str::title($cat) . ' games', 'list' => $list,
-                'style' => $loop->odd ? 'list' : 'cards',
-                'more' => route('home', ['category' => $cat])])
-        @endforeach
+        @if ($more->count() >= 3)
+            @include('arcade._mini-strip', ['title' => 'More games', 'list' => $more, 'link' => route('home', ['sort' => 'popular']) . '#all'])
+        @endif
+
+        @if ($newest->count() >= 4)
+            @include('arcade._mini-strip', ['title' => 'New games', 'list' => $newest, 'link' => route('home', ['sort' => 'new']) . '#all'])
+        @endif
     @endif
 
+    @if ($showAll)
     <section aria-label="Games" id="all">
         <div class="section-head">
             <h2>
@@ -165,11 +224,30 @@
             </div>
         @endif
     </section>
+    @endif
 </div>
 @endsection
 
 @push('scripts')
 <script>
+    // like the featured game from the home page
+    (function () {
+        var btn = document.getElementById('hero-like');
+        if (!btn) return;
+        var token = document.querySelector('meta[name="csrf-token"]').content;
+        btn.addEventListener('click', function () {
+            btn.disabled = true;
+            fetch(btn.dataset.url, { method: 'POST', headers: { 'X-CSRF-TOKEN': token, Accept: 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!d.success) return;
+                    btn.setAttribute('aria-pressed', d.liked ? 'true' : 'false');
+                    document.getElementById('hero-likes').textContent = d.likes;
+                })
+                .finally(function () { btn.disabled = false; });
+        });
+    })();
+
     // featured banner: rotate every 6s, pause on hover/focus, dots to jump
     (function () {
         var box = document.getElementById('spotlight');

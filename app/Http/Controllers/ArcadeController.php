@@ -37,22 +37,6 @@ class ArcadeController extends Controller
             $games = $this->games->searchGames($games, $search);   // forgiving: typos, partial names
         }
 
-        // sections under the hero (home page only): top charts, new games, one row per category
-        $topCharts = collect();
-        $newest    = collect();
-        $shelves   = collect();
-
-        if (!$category && $search === '') {
-            $byPlays   = Game::playable()->orderByDesc('plays_count')->get();
-            $topCharts = $byPlays->take(9);
-            $newest    = $byPlays->sortByDesc('created_at')->take(12)->values();
-            $shelves   = $byPlays->filter(fn ($g) => $g->category)
-                ->groupBy('category')
-                ->filter(fn ($list) => $list->count() >= 3)
-                ->sortByDesc(fn ($list) => $list->sum('plays_count'))
-                ->map(fn ($list) => $list->take(14)->values());
-        }
-
         // hero: a featured game, otherwise the most played one
         $featured = Game::playable()->where('is_featured', true)->orderBy('sort_order')->first()
             ?? Game::playable()->orderByDesc('plays_count')->first();
@@ -90,15 +74,57 @@ class ArcadeController extends Controller
                 ->get();
         }
 
+        // sections under the hero (home page only)
+        $slider = collect();   // sideways row of popular games
+        $rows   = collect();   // one row per category: a big feature card + more games
+        $latest = null;        // newest game, shown as a slim banner
+        $newest = collect();   // compact strip of new games
+        $more   = collect();   // games from small categories
+
+        if (!$category && $search === '') {
+            $all = Game::playable()->orderByDesc('plays_count')->get();
+
+            $slider = $all->where('id', '!=', $featured?->id)->take(12)->values();
+
+            $rows = $all->filter(fn ($g) => $g->category)
+                ->groupBy('category')
+                ->filter(fn ($list) => $list->count() >= 4)
+                ->sortByDesc(fn ($list) => $list->sum('plays_count'))
+                ->map(function ($list) use ($featured) {
+                    // big card: a featured game, else one with a banner, else the most played
+                    // (never the hero game, which is already big at the top)
+                    $pool = $list->where('id', '!=', $featured?->id);
+                    $big  = $pool->firstWhere('is_featured', true)
+                        ?? $pool->first(fn ($g) => $g->banner)
+                        ?? $pool->first();
+
+                    return [
+                        'big'   => $big,
+                        'games' => $list->where('id', '!=', $big->id)->take(8)->values(),
+                        'count' => $list->count(),
+                    ];
+                });
+
+            $byDate = $all->sortByDesc('created_at')->values();
+            $latest = $byDate->first();
+            $newest = $byDate->skip(1)->take(10)->values();
+            $more   = $all->filter(fn ($g) => !$g->category || !$rows->has($g->category))->take(20)->values();
+        }
+
         return view('arcade.home', [
             'games'      => $games,
             'featured'   => $featured,
             'collage'    => $collage,
             'trending'   => $trending,
             'spotlight'  => $spotlight,
-            'topCharts'  => $topCharts,
+            'slider'     => $slider,
+            'rows'       => $rows,
+            'latest'     => $latest,
             'newest'     => $newest,
-            'shelves'    => $shelves,
+            'more'       => $more,
+            'featuredLiked' => $featured ? $this->games->isLiked($featured, $this->visitorId($request)) : false,
+            // the full grid: category pages, search, a chosen sort, or a home page with too few games for rows
+            'showAll'    => $category || $search !== '' || $request->filled('sort') || $rows->isEmpty(),
             'categories' => $this->categories(),
             'sort'       => $sort,
             'category'   => $category,
@@ -171,15 +197,17 @@ class ArcadeController extends Controller
         ]);
     }
 
-    // categories for the top menu
+    // category tiles under the top bar: name => icon url (the most played game's icon)
     private function categories()
     {
         return Game::playable()
             ->whereNotNull('category')
             ->where('category', '!=', '')
-            ->distinct()
-            ->orderBy('category')
-            ->pluck('category');
+            ->orderByDesc('plays_count')
+            ->get()
+            ->groupBy('category')
+            ->map(fn ($list) => optional($list->first(fn ($g) => $g->thumbnail))->thumbnail_url)
+            ->sortKeys();
     }
 
     private function visitorId(Request $request): ?string
