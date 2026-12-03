@@ -16,6 +16,7 @@ class ApiClient extends Model
         'last_used_at',
         // app integration (sign in, handoff, conversions)
         'identifier_label',
+        'identifier_type',
         'identifier_pattern',
         'app_url',
         'otp_send_url',

@@ -73,9 +73,20 @@
                 <div class="hint">Shown on the sign-in form, e.g. “Jazz number”.</div>
             </div>
             <div>
+                <label for="identifier_type">Identifier is</label>
+                <select id="identifier_type" name="identifier_type">
+                    <option value="msisdn" @selected(old('identifier_type', $client->identifier_type) !== 'text')>A Pakistani mobile number (saved as 923xxxxxxxxx)</option>
+                    <option value="text" @selected(old('identifier_type', $client->identifier_type) === 'text')>Something else (user id, email…), saved as typed</option>
+                </select>
+                <div class="hint">Mobile numbers are saved in one format, so 0300…, +92 300… and 92300… are the same player.</div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div>
                 <label for="identifier_pattern">Format check <span class="muted">(optional)</span></label>
                 <input type="text" id="identifier_pattern" name="identifier_pattern" value="{{ old('identifier_pattern', $client->identifier_pattern) }}" placeholder="^923\d{9}$">
-                <div class="hint">A regular expression. Spaces and dashes are removed before checking.</div>
+                <div class="hint">A regular expression, checked after the number is put in 923… format.</div>
             </div>
         </div>
 

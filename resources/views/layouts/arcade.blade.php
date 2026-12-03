@@ -60,8 +60,14 @@
                     @include('partials.theme-toggle')
                 @endunless
 
-                @if ($arcadeApp && $fromApp && !empty($fromApp['url']) && (int) $fromApp['client_id'] === $arcadeApp->id)
-                    <a class="back-app" href="{{ $fromApp['url'] }}">@include('partials.icon', ['name' => 'back', 'size' => 16])<span>Back to {{ $fromApp['name'] }}</span></a>
+                {{-- in an app's arcade: always a way back. The link the app sent (with the user) wins, else the app's own link. --}}
+                @php
+                    $backUrl = $arcadeApp && $fromApp && !empty($fromApp['url']) && (int) $fromApp['client_id'] === $arcadeApp->id
+                        ? $fromApp['url']
+                        : $arcadeApp?->app_url;
+                @endphp
+                @if ($arcadeApp && $backUrl)
+                    <a class="back-app" href="{{ $backUrl }}">@include('partials.icon', ['name' => 'back', 'size' => 16])<span>Back to {{ $arcadeApp->name }}</span></a>
                 @endif
                 @if ($me)
                     <a class="wallet-chip" href="{{ route('account') }}" title="Your wallet" aria-label="Your wallet: {{ number_format($balance) }} credits">

@@ -140,6 +140,7 @@ CREATE TABLE IF NOT EXISTS `api_clients` (
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `last_used_at` timestamp NULL DEFAULT NULL,
   `identifier_label` varchar(60) NOT NULL DEFAULT 'Mobile number',
+  `identifier_type` varchar(10) NOT NULL DEFAULT 'msisdn',
   `identifier_pattern` varchar(150) DEFAULT NULL,
   `app_url` varchar(255) DEFAULT NULL,
   `otp_send_url` varchar(255) DEFAULT NULL,
@@ -470,6 +471,8 @@ INSERT INTO `migrations` (`migration`, `batch`)
   SELECT '2026_12_04_000010_add_header_colours_to_api_clients', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_04_000010_add_header_colours_to_api_clients');
 INSERT INTO `migrations` (`migration`, `batch`)
   SELECT '2026_12_04_000011_add_public_ids', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_04_000011_add_public_ids');
+INSERT INTO `migrations` (`migration`, `batch`)
+  SELECT '2026_12_04_000012_normalize_identifiers', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_04_000012_normalize_identifiers');
 
 -- random public ids (used in URLs) for rows added above
 UPDATE `players` SET `public_id` = LOWER(SUBSTRING(MD5(CONCAT(RAND(), `id`)), 1, 12)) WHERE `public_id` IS NULL;

@@ -137,6 +137,7 @@ CREATE TABLE `api_clients` (
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `last_used_at` timestamp NULL DEFAULT NULL,
   `identifier_label` varchar(60) NOT NULL DEFAULT 'Mobile number',
+  `identifier_type` varchar(10) NOT NULL DEFAULT 'msisdn',
   `identifier_pattern` varchar(150) DEFAULT NULL,
   `app_url` varchar(255) DEFAULT NULL,
   `otp_send_url` varchar(255) DEFAULT NULL,
@@ -447,7 +448,8 @@ INSERT INTO `migrations` (`migration`, `batch`) VALUES
 ('2026_12_03_000008_add_default_rewards', 1),
 ('2026_12_04_000009_add_app_wallets_and_arcades', 1),
 ('2026_12_04_000010_add_header_colours_to_api_clients', 1),
-('2026_12_04_000011_add_public_ids', 1);
+('2026_12_04_000011_add_public_ids', 1),
+('2026_12_04_000012_normalize_identifiers', 1);
 
 -- ------------------------------------------------------------
 -- Seed

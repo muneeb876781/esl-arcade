@@ -358,9 +358,26 @@ class EconomyService
 
     // ---------- app identities ----------
 
+    // one format per number, so the same person is never two accounts.
+    // msisdn apps (ESL, ZVL): 0300 123 4567 / +92 300 1234567 / 3001234567 -> 923001234567
     public function cleanIdentifier(ApiClient $client, string $identifier): ?string
     {
-        // people type numbers as "0300-123 4567": drop spaces, dashes and brackets
+        if ($client->identifier_type !== 'text') {
+            $digits = preg_replace('/\D+/', '', $identifier);
+            if (str_starts_with($digits, '0092')) {
+                $digits = substr($digits, 2);
+            } elseif (str_starts_with($digits, '03') && strlen($digits) === 11) {
+                $digits = '92' . substr($digits, 1);
+            } elseif (str_starts_with($digits, '3') && strlen($digits) === 10) {
+                $digits = '92' . $digits;
+            }
+            if (!preg_match('/^923\d{9}$/', $digits)) {
+                return null;
+            }
+            $identifier = $digits;
+        }
+
+        // other ids: as typed, without spaces, dashes and brackets
         $identifier = preg_replace('/[\s\-()]+/', '', trim($identifier));
         if ($identifier === '' || mb_strlen($identifier) > 150) {
             return null;

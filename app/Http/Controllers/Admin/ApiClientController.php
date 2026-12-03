@@ -54,6 +54,7 @@ class ApiClientController extends Controller
             'game_ids.*'      => 'integer|exists:games,id',
             // app integration: players, sign in, conversions
             'identifier_label'   => 'required|string|max:60',
+            'identifier_type'    => 'required|in:msisdn,text',
             'identifier_pattern' => 'nullable|string|max:150',
             'app_url'            => 'nullable|url|max:255',
             'otp_send_url'       => 'nullable|url|max:255',
@@ -91,6 +92,7 @@ class ApiClientController extends Controller
         $client->all_games       = $data['access'] === 'all';
 
         $client->identifier_label   = $data['identifier_label'];
+        $client->identifier_type    = $data['identifier_type'];
         $client->identifier_pattern = $data['identifier_pattern'] ?? null;
         $client->app_url            = $data['app_url'] ?? null;
         $client->otp_send_url       = $data['otp_send_url'] ?? null;
