@@ -27,7 +27,7 @@ php artisan key:generate
 
 Set DB details in `.env`, then create the tables with **one** of these:
 
-**Upgrading from an earlier copy?** Run `php artisan migrate`. If you set up with the SQL file instead, import `database/game_hub_upgrade.sql` (plays, likes, access rules), `database/game_hub_upgrade_2.sql` (plays per app), `database/game_hub_upgrade_3.sql` (Unity) `database/game_hub_upgrade_4.sql` (players, credits, conversions) and `database/game_hub_upgrade_5.sql` (a wallet and an arcade per app) and `database/game_hub_upgrade_6.sql` (arcade header colours), skipping any you already ran. After upgrading run `php artisan config:clear` and `php artisan view:clear`.
+**Upgrading from an earlier copy?** Run `php artisan migrate`. If you set up with the SQL file instead, import `database/game_hub_upgrade.sql` (plays, likes, access rules), `database/game_hub_upgrade_2.sql` (plays per app), `database/game_hub_upgrade_3.sql` (Unity) `database/game_hub_upgrade_4.sql` (players, credits, conversions) and `database/game_hub_upgrade_5.sql` (a wallet and an arcade per app) and `database/game_hub_upgrade_6.sql` (arcade header colours) and `database/game_hub_upgrade_7.sql` (public ids in URLs), skipping any you already ran. After upgrading run `php artisan config:clear` and `php artisan view:clear`.
 
 ```bash
 # A) migrations + admin user
@@ -239,7 +239,7 @@ Optional: `?user_ref=923001234567` (your user id; plays are counted per user, an
     "name": "Eon Dash",
     "orientation": "portrait",
     "version": 3,
-    "url": "https://yourdomain.pk/play/eon-dash?c=1&u=923001234567&expires=1796080000&signature=6f1c…",
+    "url": "https://yourdomain.pk/play/eon-dash?c=k3x9q2m7a1bc&u=923001234567&expires=1796080000&signature=6f1c…",
     "expires_in": 21600,
     "expires_at": "2026-12-01T02:00:00+05:00"
   }

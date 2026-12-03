@@ -200,7 +200,7 @@ The same fields as the list, plus:
     "name": "Eon Dash",
     "orientation": "portrait",
     "version": 3,
-    "url": "https://yourdomain.pk/play/eon-dash?c=1&expires=1796080000&u=923001234567&signature=043224ae3f6d…",
+    "url": "https://yourdomain.pk/play/eon-dash?c=k3x9q2m7a1bc&expires=1796080000&u=923001234567&signature=043224ae3f6d…",
     "expires_in": 21600,
     "expires_at": "2026-12-01T03:50:00+05:00"
   }

@@ -20,9 +20,9 @@
     </select>
     <select name="app">
         <option value="">All wallets</option>
-        <option value="0" @selected(request('app') === '0')>{{ config('gamehub.brand_title') }}</option>
+        <option value="tnz" @selected(request('app') === 'tnz')>{{ config('gamehub.brand_title') }}</option>
         @foreach ($apps as $a)
-            <option value="{{ $a->id }}" @selected(request('app') === (string) $a->id)>{{ $a->name }}</option>
+            <option value="{{ $a->public_id }}" @selected(request('app') === $a->public_id)>{{ $a->name }}</option>
         @endforeach
     </select>
     <select name="sort">

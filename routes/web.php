@@ -78,13 +78,13 @@ Route::prefix('admin')->group(function () {
         Route::put('games/{game}', [GameController::class, 'update'])->name('games.update');
         Route::post('games/{game}/toggle', [GameController::class, 'toggle'])->name('games.toggle');
         Route::delete('games/{game}', [GameController::class, 'destroy'])->name('games.destroy');
-        Route::get('games/{game}/preview/{version}', [GameController::class, 'preview'])
+        Route::get('games/{game}/preview/{version:version}', [GameController::class, 'preview'])
             ->scopeBindings()
             ->name('games.preview');
 
         // Versions
         Route::post('games/{game}/versions', [GameController::class, 'uploadVersion'])->name('games.versions.upload');
-        Route::post('games/{game}/versions/{version}/rollback', [GameController::class, 'rollback'])
+        Route::post('games/{game}/versions/{version:version}/rollback', [GameController::class, 'rollback'])
             ->scopeBindings()
             ->name('games.versions.rollback');
 

@@ -37,7 +37,7 @@
                             <td>{{ number_format($w->lifetime_earned) }}</td>
                             <td>{{ number_format($w->lifetime_converted) }}</td>
                             <td>{{ $w->streak_days ? $w->streak_days . ' day' . ($w->streak_days == 1 ? '' : 's') : '—' }}</td>
-                            <td class="actions-cell"><a class="btn btn-soft btn-sm" href="{{ route('players.show', [$player, 'wallet' => $w->app_id]) }}#history">History</a></td>
+                            <td class="actions-cell"><a class="btn btn-soft btn-sm" href="{{ route('players.show', [$player, 'wallet' => $w->app_id ? $w->client?->public_id : 'tnz']) }}#history">History</a></td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -70,9 +70,9 @@
             <label for="wallet" style="margin-top: 0;">Wallet</label>
             <select id="wallet" name="wallet">
                 @forelse ($wallets as $row)
-                    <option value="{{ $row['wallet']->app_id }}" @selected($walletApp === $row['wallet']->app_id)>{{ $row['wallet']->label() }} ({{ number_format($row['wallet']->credits) }})</option>
+                    <option value="{{ $row['wallet']->app_id ? $row['wallet']->client?->public_id : 'tnz' }}" @selected($walletApp === $row['wallet']->app_id)>{{ $row['wallet']->label() }} ({{ number_format($row['wallet']->credits) }})</option>
                 @empty
-                    <option value="0">{{ config('gamehub.brand_title') }}</option>
+                    <option value="tnz">{{ config('gamehub.brand_title') }}</option>
                 @endforelse
             </select>
             <div class="row">

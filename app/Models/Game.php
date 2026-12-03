@@ -58,6 +58,12 @@ class Game extends Model
         return $query->where('is_active', true)->where('current_version', '>', 0);
     }
 
+    // admin URLs use the slug: /admin/games/pipe-pals
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
     // only the games an app's arcade shows (its allowed games on the API key); all games for TNZ Play
     public function scopeForArcade($query, ?ApiClient $app)
     {

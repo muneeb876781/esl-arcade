@@ -14,7 +14,7 @@
     <select name="app">
         <option value="">All apps</option>
         @foreach ($apps as $a)
-            <option value="{{ $a->id }}" @selected((int) request('app') === $a->id)>{{ $a->name }}</option>
+            <option value="{{ $a->public_id }}" @selected(request('app') === $a->public_id)>{{ $a->name }}</option>
         @endforeach
     </select>
     <select name="status">

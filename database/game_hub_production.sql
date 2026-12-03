@@ -132,6 +132,7 @@ CREATE TABLE IF NOT EXISTS `game_versions` (
 
 CREATE TABLE IF NOT EXISTS `api_clients` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `public_id` varchar(16) DEFAULT NULL,
   `name` varchar(100) NOT NULL,
   `api_key` varchar(64) NOT NULL,
   `allowed_origins` text,
@@ -170,6 +171,7 @@ CREATE TABLE IF NOT EXISTS `api_clients` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `api_clients_public_id_unique` (`public_id`),
   UNIQUE KEY `api_clients_arcade_host_unique` (`arcade_host`),
   UNIQUE KEY `api_clients_api_key_unique` (`api_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -221,6 +223,7 @@ CREATE TABLE IF NOT EXISTS `api_client_game` (
 
 CREATE TABLE IF NOT EXISTS `players` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `public_id` varchar(16) DEFAULT NULL,
   `name` varchar(100) DEFAULT NULL,
   `email` varchar(150) DEFAULT NULL,
   `password` varchar(255) DEFAULT NULL,
@@ -230,6 +233,7 @@ CREATE TABLE IF NOT EXISTS `players` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `players_public_id_unique` (`public_id`),
   UNIQUE KEY `players_email_unique` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -312,6 +316,7 @@ CREATE TABLE IF NOT EXISTS `play_sessions` (
 
 CREATE TABLE IF NOT EXISTS `reward_rules` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `public_id` varchar(16) DEFAULT NULL,
   `type` varchar(30) NOT NULL,
   `name` varchar(100) NOT NULL,
   `description` varchar(255) DEFAULT NULL,
@@ -335,6 +340,7 @@ CREATE TABLE IF NOT EXISTS `reward_rules` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `reward_rules_public_id_unique` (`public_id`),
   KEY `reward_rules_game_id_foreign` (`game_id`),
   CONSTRAINT `reward_rules_game_id_foreign` FOREIGN KEY (`game_id`) REFERENCES `games` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -462,6 +468,13 @@ INSERT INTO `migrations` (`migration`, `batch`)
   SELECT '2026_12_04_000009_add_app_wallets_and_arcades', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_04_000009_add_app_wallets_and_arcades');
 INSERT INTO `migrations` (`migration`, `batch`)
   SELECT '2026_12_04_000010_add_header_colours_to_api_clients', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_04_000010_add_header_colours_to_api_clients');
+INSERT INTO `migrations` (`migration`, `batch`)
+  SELECT '2026_12_04_000011_add_public_ids', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_04_000011_add_public_ids');
+
+-- random public ids (used in URLs) for rows added above
+UPDATE `players` SET `public_id` = LOWER(SUBSTRING(MD5(CONCAT(RAND(), `id`)), 1, 12)) WHERE `public_id` IS NULL;
+UPDATE `api_clients` SET `public_id` = LOWER(SUBSTRING(MD5(CONCAT(RAND(), `id`)), 1, 12)) WHERE `public_id` IS NULL;
+UPDATE `reward_rules` SET `public_id` = LOWER(SUBSTRING(MD5(CONCAT(RAND(), `id`)), 1, 12)) WHERE `public_id` IS NULL;
 
 SET FOREIGN_KEY_CHECKS = 1;
 

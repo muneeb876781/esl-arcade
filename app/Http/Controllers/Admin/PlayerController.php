@@ -25,6 +25,7 @@ class PlayerController extends Controller
                 $query->where(function ($w) use ($q) {
                     $w->where('name', 'like', "%{$q}%")
                         ->orWhere('email', 'like', "%{$q}%")
+                        ->orWhere('public_id', $q)
                         ->orWhereHas('identities', fn ($i) => $i->where('identifier', 'like', "%{$q}%"));
                     if (ctype_digit($q)) {
                         $w->orWhere('id', (int) $q);
@@ -32,7 +33,7 @@ class PlayerController extends Controller
                 });
             })
             ->when($request->input('status'), fn ($query, $s) => $query->where('status', $s))
-            ->when($request->filled('app'), fn ($query) => $query->whereHas('wallets', fn ($w) => $w->where('app_id', (int) $request->input('app'))))
+            ->when($this->walletAppId($request->input('app')) !== null, fn ($query) => $query->whereHas('wallets', fn ($w) => $w->where('app_id', $this->walletAppId($request->input('app')))))
             ->with(['identities.client', 'wallets.client'])
             ->withSum('wallets as total_credits', 'credits')
             ->orderByDesc($request->input('sort') === 'credits' ? 'total_credits' : 'id')
@@ -42,7 +43,7 @@ class PlayerController extends Controller
         return view('players.index', [
             'players' => $players,
             'q'       => $q,
-            'apps'    => ApiClient::orderBy('name')->get(['id', 'name']),
+            'apps'    => ApiClient::orderBy('name')->get(['id', 'public_id', 'name']),
         ]);
     }
 
@@ -50,7 +51,7 @@ class PlayerController extends Controller
     {
         $player->load(['identities.client', 'wallets.client']);
         $wallets = $player->wallets->sortBy('app_id')->values();
-        $walletApp = $request->filled('wallet') ? (int) $request->input('wallet') : null;
+        $walletApp = $this->walletAppId($request->input('wallet'));
 
         // flagged matches (too many per hour...) help spot farming
         $flagged = PlaySession::where('player_id', $player->id)->whereNotNull('flag')->count();
@@ -72,15 +73,16 @@ class PlayerController extends Controller
     public function adjust(Request $request, Player $player)
     {
         $data = $request->validate([
-            'wallet' => 'required|integer|min:0',
+            'wallet' => 'required|string|max:16',
             'amount' => 'required|integer|not_in:0|min:-10000000|max:10000000',
             'reason' => 'required|string|max:200',
         ]);
-        if ($data['wallet'] && !ApiClient::whereKey($data['wallet'])->exists()) {
+        $appId = $this->walletAppId($data['wallet']);
+        if ($appId === null) {
             return back()->with('error', 'That app no longer exists.');
         }
 
-        $wallet = $this->economy->wallet($player, (int) $data['wallet']);
+        $wallet = $this->economy->wallet($player, $appId);
         $done = $this->economy->adminAdjust($wallet, (int) $data['amount'], $data['reason'], (int) $request->user()->id);
 
         return back()->with($done ? 'success' : 'error', $done
@@ -98,5 +100,18 @@ class PlayerController extends Controller
             'banned' => 'Player banned.',
             default  => 'Player active again.',
         });
+    }
+
+    // wallet in URLs and forms: "tnz" = the TNZ Play wallet, otherwise the app's public id
+    private function walletAppId(?string $key): ?int
+    {
+        if ($key === null || $key === '') {
+            return null;
+        }
+        if ($key === 'tnz') {
+            return 0;
+        }
+
+        return ApiClient::where('public_id', $key)->value('id');
     }
 }

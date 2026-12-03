@@ -35,14 +35,17 @@ class PlayController extends Controller
         }
 
         // link made for an app: the app must still be active and allowed to use this game
-        $clientId = (int) $request->query('c', 0);
+        // (c = the app's public id)
+        $clientId = 0;
+        $publicId = (string) $request->query('c', '');
 
-        if ($clientId) {
-            $client = ApiClient::find($clientId);
+        if ($publicId !== '') {
+            $client = ApiClient::where('public_id', $publicId)->first();
 
             if (!$client || !$client->is_active || !$client->canAccess($game)) {
                 return $this->blocked('This game is not available in this app.');
             }
+            $clientId = $client->id;
         }
 
         // count the play for this app (+ user if the app sent one)

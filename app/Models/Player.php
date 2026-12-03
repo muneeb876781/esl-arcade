@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Support\Str;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 // A person who plays on the site (admins are App\Models\User).
@@ -12,6 +13,30 @@ class Player extends Authenticatable
     ];
 
     protected $hidden = ['password', 'remember_token'];
+
+    // URLs use a random public id, never the database id
+    protected static function booted(): void
+    {
+        static::creating(function ($model) {
+            $model->public_id = $model->public_id ?: Str::lower(Str::random(12));
+        });
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'public_id';
+    }
+
+    // rows added by raw SQL get their public id the first time a URL is made
+    public function getRouteKey()
+    {
+        if (!$this->public_id && $this->exists) {
+            $this->public_id = Str::lower(Str::random(12));
+            $this->saveQuietly();
+        }
+
+        return $this->public_id;
+    }
 
     protected $casts = [
         'last_seen_at' => 'datetime',

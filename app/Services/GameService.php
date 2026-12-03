@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ApiClient;
 use App\Models\Game;
 use App\Models\GameLike;
 use App\Models\GameVersion;
@@ -35,7 +36,7 @@ class GameService
         $params = ['slug' => $game->slug];
 
         if ($clientId) {
-            $params['c'] = $clientId;
+            $params['c'] = ApiClient::find($clientId)?->getRouteKey();   // public id, not the database id
         }
         if ($userRef !== null && $userRef !== '') {
             $params['u'] = $userRef;

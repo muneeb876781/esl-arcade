@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;
 
 class ApiClient extends Model
@@ -47,6 +48,30 @@ class ApiClient extends Model
     ];
 
     protected $hidden = ['app_secret'];
+
+    // URLs use a random public id, never the database id
+    protected static function booted(): void
+    {
+        static::creating(function ($model) {
+            $model->public_id = $model->public_id ?: Str::lower(Str::random(12));
+        });
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'public_id';
+    }
+
+    // rows added by raw SQL get their public id the first time a URL is made
+    public function getRouteKey()
+    {
+        if (!$this->public_id && $this->exists) {
+            $this->public_id = Str::lower(Str::random(12));
+            $this->saveQuietly();
+        }
+
+        return $this->public_id;
+    }
 
     protected $casts = [
         'is_active'       => 'boolean',
