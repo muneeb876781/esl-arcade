@@ -12,6 +12,13 @@ return [
     //   prod:  https://yourdomain.pk/play/{slug}
     'games_path' => env('GAMES_PATH', public_path('games')),
 
+    // Economy: days (daily caps, goals, streaks) reset at midnight in this timezone
+    'economy_timezone' => env('ECONOMY_TIMEZONE', 'Asia/Karachi'),
+
+    // Built-in pretend app for testing app sign-in / conversions (see DemoAppController). Keep off in production.
+    'demo_app'        => (bool) env('DEMO_APP', false),
+    'demo_app_secret' => env('DEMO_APP_SECRET', 'demo-secret'),
+
     // How long a launch link (/play/{slug}?...&signature=) keeps working, in hours
     'launch_hours' => (int) env('GAMES_LAUNCH_HOURS', 6),
 

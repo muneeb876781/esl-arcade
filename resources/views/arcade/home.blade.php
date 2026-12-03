@@ -112,6 +112,10 @@
     {{-- home only: a slider, one feature row per category, then compact strips --}}
     @if (!$category && $search === '')
 
+        @if ($today)
+            @include('arcade._today', ['today' => $today])
+        @endif
+
         @if ($slider->count() >= 4)
             <section class="shelf shelf-cards slider" aria-label="Popular right now">
                 <div class="section-head">

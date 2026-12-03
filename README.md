@@ -27,7 +27,7 @@ php artisan key:generate
 
 Set DB details in `.env`, then create the tables with **one** of these:
 
-**Upgrading from an earlier copy?** Run `php artisan migrate`. If you set up with the SQL file instead, import `database/game_hub_upgrade.sql` (plays, likes, access rules), `database/game_hub_upgrade_2.sql` (plays per app) and `database/game_hub_upgrade_3.sql` (Unity), skipping any you already ran.
+**Upgrading from an earlier copy?** Run `php artisan migrate`. If you set up with the SQL file instead, import `database/game_hub_upgrade.sql` (plays, likes, access rules), `database/game_hub_upgrade_2.sql` (plays per app), `database/game_hub_upgrade_3.sql` (Unity) `database/game_hub_upgrade_4.sql` (players, credits, conversions) and `database/game_hub_upgrade_5.sql` (a wallet and an arcade per app), skipping any you already ran. After upgrading run `php artisan config:clear` and `php artisan view:clear`.
 
 ```bash
 # A) migrations + admin user
@@ -83,6 +83,8 @@ memory_limit = 256M
 | Arcade home | `http://127.0.0.1:8000/` | Everyone |
 | Game page (player + details + like) | `http://127.0.0.1:8000/game/eon-dash` | Everyone |
 | Game only (for iframes in apps) | `http://127.0.0.1:8000/play/eon-dash?…&signature=…` | Signed links only |
+| Player sign-in / sign-up | `http://127.0.0.1:8000/login` · `/register` | Everyone |
+| Wallet (credits, goals, convert) | `http://127.0.0.1:8000/account` | Signed-in players |
 | Admin dashboard | `http://127.0.0.1:8000/admin` | Login |
 
 In production the same paths work on your domain (`https://yourdomain.pk/game/eon-dash`). The host comes from the request, so nothing changes between local and production.
@@ -91,6 +93,18 @@ In production the same paths work on your domain (`https://yourdomain.pk/game/eo
 - Hidden games return 404 on `/game` and `/play`. Admins can still preview any version from the game page in admin.
 - Uploaded files are **never modified**. The bridge and a `<base>` tag are added when the game is served, so one upload works on every host.
 - **Featured:** tick "Feature on the arcade home" when editing a game to put it in the big card at the top. With nothing featured, the most played game is shown.
+
+### Players and credits
+Players can play as guests, or sign in to keep the **credits** they earn. They sign up with email and password, or with an app (Jazz ESL, ZVL...) using that app's identifier and an OTP the app sends. Apps can also send their signed-in players straight in with `POST /api/handoff`.
+
+- **Earning:** active play time, finished matches, first plays, personal bests, daily visits and streaks, and goals players claim (“Play 5 matches”). All amounts, caps, happy-hour boosts and goals are set in **Admin → Economy**. Starter rewards are added by the migration.
+- **Daily cap:** the most a player can earn a day (Admin → Economy → Settings). Days reset at midnight in `ECONOMY_TIMEZONE` (default `Asia/Karachi`).
+- **Guests** see what they would have earned, with a “Sign in to keep them” prompt.
+- **Converting:** players turn credits into an app's coins at the app's rate (Admin → API keys → Edit → Players and coins). TNZ Play calls the app's API; if it fails 3 times the credits are refunded. See **Admin → Conversions**.
+- **Players:** search, see a wallet's history, add or remove credits, freeze or ban (Admin → Players).
+- **One arcade and one wallet per app:** players from ESL see “ESL Arcade” (ESL’s logo, colours and only ESL’s games) and earn into an ESL wallet that only converts to ESL coins; ZVL works the same way. Email sign-ups get the normal TNZ Play and a TNZ wallet that converts to any app they link. Set each app’s look, games and optional own address in **Admin → API keys → Edit**.
+- Coins or items inside a game stay inside that game.
+- Apps: everything they need to build is in [`docs/APP-INTEGRATION.md`](docs/APP-INTEGRATION.md) (also at the end of `/docs`). To test without a real app, set `DEMO_APP=true` and point the app's URLs at `/api/demo-app/...` (code `123456`).
 
 ### Light and dark mode
 Every page (arcade, admin, docs) has a light and a dark theme. It follows the device setting until the user taps the sun/moon button, then remembers the choice in that browser (`localStorage` key `gh-theme`). Colors live as CSS variables at the top of `public/css/arcade.css` and `public/css/admin.css` (`:root` = light, `html[data-theme="dark"]` = dark), so changing the accent green is a one-line edit in each file.

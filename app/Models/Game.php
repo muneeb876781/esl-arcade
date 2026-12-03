@@ -17,6 +17,9 @@ class Game extends Model
         'current_version',
         'is_active',
         'is_featured',
+        'earning_enabled',
+        'min_seconds',
+        'lower_is_better',
         'sort_order',
         'plays_count',
         'likes_count',
@@ -25,6 +28,9 @@ class Game extends Model
     protected $casts = [
         'is_active'       => 'boolean',
         'is_featured'     => 'boolean',
+        'earning_enabled' => 'boolean',
+        'lower_is_better' => 'boolean',
+        'min_seconds'     => 'integer',
         'plays_count'     => 'integer',
         'likes_count'     => 'integer',
         'current_version' => 'integer',
@@ -50,6 +56,16 @@ class Game extends Model
     public function scopePlayable($query)
     {
         return $query->where('is_active', true)->where('current_version', '>', 0);
+    }
+
+    // only the games an app's arcade shows (its allowed games on the API key); all games for TNZ Play
+    public function scopeForArcade($query, ?ApiClient $app)
+    {
+        if ($app && !$app->all_games) {
+            $query->whereIn('games.id', fn ($q) => $q->select('game_id')->from('api_client_game')->where('api_client_id', $app->id));
+        }
+
+        return $query;
     }
 
     // Media URLs go through the /media route (see routes/play.php)

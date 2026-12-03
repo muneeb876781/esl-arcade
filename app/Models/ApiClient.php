@@ -13,13 +13,75 @@ class ApiClient extends Model
         'all_games',
         'is_active',
         'last_used_at',
+        // app integration (sign in, handoff, conversions)
+        'identifier_label',
+        'identifier_pattern',
+        'app_url',
+        'otp_send_url',
+        'otp_verify_url',
+        'credit_url',
+        'app_secret',
+        'handoff_enabled',
+        'login_enabled',
+        'convert_enabled',
+        'coin_name',
+        'rate_credits',
+        'rate_coins',
+        'min_credits',
+        'max_credits_day',
+        'otp_on_convert',
+        // the app's own arcade (skin)
+        'arcade_name',
+        'arcade_host',
+        'arcade_logo',
+        'theme_mode',
+        'theme_accent',
+        'theme_on_accent',
+        'theme_highlight',
+        'theme_bg',
+        'theme_card',
+        'theme_font',
+        'theme_caps',
     ];
 
+    protected $hidden = ['app_secret'];
+
     protected $casts = [
-        'is_active'    => 'boolean',
-        'all_games'    => 'boolean',
-        'last_used_at' => 'datetime',
+        'is_active'       => 'boolean',
+        'all_games'       => 'boolean',
+        'last_used_at'    => 'datetime',
+        'handoff_enabled' => 'boolean',
+        'login_enabled'   => 'boolean',
+        'convert_enabled' => 'boolean',
+        'otp_on_convert'  => 'boolean',
+        'rate_credits'    => 'integer',
+        'rate_coins'      => 'integer',
+        'min_credits'     => 'integer',
+        'max_credits_day' => 'integer',
+        'theme_caps'      => 'boolean',
     ];
+
+    // heading fonts the admin can pick for an app's arcade (Google Fonts name => css family)
+    const FONTS = [
+        ''                 => 'Same as body',
+        'Oswald'           => 'Oswald — tall, condensed',
+        'Barlow Condensed' => 'Barlow Condensed — sporty',
+        'Teko'             => 'Teko — esports, very condensed',
+        'Rajdhani'         => 'Rajdhani — techy',
+        'Kanit'            => 'Kanit — round, friendly',
+        'Poppins'          => 'Poppins — clean, round',
+    ];
+
+    // name shown in the app's arcade header and tab: "ESL Arcade"
+    public function arcadeTitle(): string
+    {
+        return $this->arcade_name ?: $this->name;
+    }
+
+    public function arcadeLogoUrl(): ?string
+    {
+        return Game::mediaUrl($this->arcade_logo);
+    }
 
     // Games this key may use (only checked when all_games = false)
     public function games()

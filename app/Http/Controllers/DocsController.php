@@ -11,6 +11,11 @@ class DocsController extends Controller
     {
         $markdown = file_get_contents(base_path('docs/API.md'));
 
+        // docs/APP-INTEGRATION.md goes at the end as one section (its headings one level down)
+        $integration = file_get_contents(base_path('docs/APP-INTEGRATION.md'));
+        $integration = preg_replace('/^(#{1,2}) /m', '#$1 ', $integration);
+        $markdown .= "\n\n---\n\n" . $integration;
+
         // examples show this server's real address
         $markdown = str_replace('https://yourdomain.pk', rtrim(url('/'), '/'), $markdown);
 

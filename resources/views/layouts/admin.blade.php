@@ -25,6 +25,15 @@
             <a href="{{ route('clients.index') }}" class="{{ request()->routeIs('clients.*') ? 'on' : '' }}">
                 @include('partials.icon', ['name' => 'key', 'size' => 20]) API keys
             </a>
+            <a href="{{ route('economy.index') }}" class="{{ request()->routeIs('economy.*') ? 'on' : '' }}">
+                @include('partials.icon', ['name' => 'coin', 'size' => 20]) Economy
+            </a>
+            <a href="{{ route('players.index') }}" class="{{ request()->routeIs('players.*') ? 'on' : '' }}">
+                @include('partials.icon', ['name' => 'users', 'size' => 20]) Players
+            </a>
+            <a href="{{ route('conversions.index') }}" class="{{ request()->routeIs('conversions.*') ? 'on' : '' }}">
+                @include('partials.icon', ['name' => 'swap', 'size' => 20]) Conversions
+            </a>
             <a href="{{ route('docs') }}" target="_blank" rel="noopener">
                 @include('partials.icon', ['name' => 'book', 'size' => 20]) API docs
             </a>
@@ -48,6 +57,10 @@
     <main class="main">
         @if (session('success'))
             <div class="alert ok" role="status">{{ session('success') }}</div>
+        @endif
+
+        @if (session('error'))
+            <div class="alert err" role="alert">{{ session('error') }}</div>
         @endif
 
         @if ($errors->any())

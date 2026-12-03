@@ -1,0 +1,230 @@
+<?php
+
+namespace App\Http\Controllers\Player;
+
+use App\Http\Controllers\Controller;
+use App\Models\ApiClient;
+use App\Models\OtpRequest;
+use App\Models\Player;
+use App\Services\EconomyService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+
+/*
+| Player sign in:
+|   1) email + password
+|   2) "Sign in with ESL / ZVL": the app sends an OTP, we check it with the app
+|   3) handoff link: an app sends an already signed-in player (see Api\PlayerApiController)
+*/
+class AuthController extends Controller
+{
+    public function __construct(private EconomyService $economy)
+    {
+    }
+
+    // GET /login  (in an app's arcade: straight to "Sign in with ESL")
+    public function showLogin()
+    {
+        $app = $this->arcadeApp();
+        if ($app && $app->login_enabled) {
+            return redirect()->route('player.app-login', $app);
+        }
+
+        return view('player.login', ['apps' => $app ? collect() : $this->loginApps()]);
+    }
+
+    // POST /login
+    public function login(Request $request)
+    {
+        abort_if($this->arcadeApp(), 404);   // app arcades sign in with the app only
+
+        $data = $request->validate([
+            'email'    => 'required|email',
+            'password' => 'required|string',
+        ]);
+
+        if (!Auth::guard('player')->attempt($data, $request->boolean('remember'))) {
+            return back()->withInput($request->only('email'))->withErrors(['email' => 'Wrong email or password.']);
+        }
+
+        return $this->afterLogin($request, Auth::guard('player')->user());
+    }
+
+    // GET /register
+    public function showRegister()
+    {
+        if ($this->arcadeApp()) {
+            return redirect()->route('player.login');
+        }
+
+        return view('player.register', ['apps' => $this->loginApps()]);
+    }
+
+    // POST /register
+    public function register(Request $request)
+    {
+        abort_if($this->arcadeApp(), 404);
+
+        $data = $request->validate([
+            'name'     => 'required|string|max:100',
+            'email'    => 'required|email|max:150|unique:players,email',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        $player = $this->economy->createPlayer($data);
+        Auth::guard('player')->login($player, true);
+
+        return $this->afterLogin($request, $player);
+    }
+
+    // POST /logout
+    public function logout(Request $request)
+    {
+        Auth::guard('player')->logout();
+        $request->session()->regenerateToken();   // "from_app" stays: an ESL player keeps seeing ESL Arcade
+
+        return redirect()->route('home');
+    }
+
+    // GET /login/app/{client}  -> ask for the app identifier (mobile number...)
+    public function showAppLogin(ApiClient $client)
+    {
+        abort_unless($client->is_active && $client->login_enabled, 404);
+        abort_if($this->arcadeApp() && $this->arcadeApp()->id !== $client->id, 404);
+
+        return view('player.app-login', ['client' => $client]);
+    }
+
+    // POST /login/app/{client}  -> the app sends an OTP
+    public function appSend(Request $request, ApiClient $client)
+    {
+        abort_unless($client->is_active && $client->login_enabled, 404);
+
+        $identifier = $this->economy->cleanIdentifier($client, (string) $request->input('identifier'));
+        if (!$identifier) {
+            return back()->withInput()->withErrors(['identifier' => "Enter a valid {$client->identifier_label}."]);
+        }
+
+        $result = $this->economy->sendAppOtp($client, $identifier, 'login');
+        if (!$result['success']) {
+            return back()->withInput()->withErrors(['identifier' => $result['message']]);
+        }
+
+        return redirect()->route('player.otp', $result['otp']->token)->with('ok', $result['message']);
+    }
+
+    // GET /otp/{token}  -> enter the code (sign in, link an app, confirm a conversion)
+    public function showOtp($token)
+    {
+        $otp = OtpRequest::where('token', $token)->firstOrFail();
+        if ($otp->purpose !== 'login') {
+            abort_unless(Auth::guard('player')->id() === $otp->player_id, 403);
+        }
+
+        return view('player.otp', ['otp' => $otp, 'client' => $otp->client]);
+    }
+
+    // POST /otp/{token}
+    public function verifyOtp(Request $request, $token)
+    {
+        $otp = OtpRequest::where('token', $token)->firstOrFail();
+        $player = Auth::guard('player')->user();
+        if ($otp->purpose !== 'login') {
+            abort_unless($player && $player->id === $otp->player_id, 403);
+        }
+
+        $request->validate(['otp' => 'required|string|max:12']);
+        $result = $this->economy->verifyAppOtp($otp, $request->input('otp'));
+        if (!$result['success']) {
+            return back()->withErrors(['otp' => $result['message']]);
+        }
+
+        $client = $otp->client;
+
+        // 1) sign in (creates the account the first time)
+        if ($otp->purpose === 'login') {
+            [$player] = $this->economy->playerForIdentity($client, $otp->identifier, $result['name']);
+            if (!$player->isActive() && $player->status === 'banned') {
+                return redirect()->route('player.login')->withErrors(['email' => 'This account is blocked.']);
+            }
+            Auth::guard('player')->login($player, true);
+            $request->session()->regenerate();
+            $this->rememberApp($request, $client, $client->app_url);   // from now on: this app's arcade
+
+            return $this->afterLogin($request, $player, $client->id);
+        }
+
+        // 2) link an app account (the "linked" bonus goes into the wallet they linked from)
+        $walletApp = (int) ($otp->payload['wallet'] ?? 0);
+        $error = $this->economy->linkIdentity($player, $client, $otp->identifier, $walletApp);
+        if ($error) {
+            return redirect()->route('account')->withErrors(['link' => $error]);
+        }
+        if ($otp->purpose === 'link') {
+            return redirect()->route('account')->with('ok', "{$client->name} account linked.");
+        }
+
+        // 3) confirm a conversion
+        $credits = (int) ($otp->payload['credits'] ?? 0);
+        $wallet = $this->economy->wallet($player, $walletApp);
+        $error = $this->economy->conversionError($wallet, $client, $credits);
+        if ($error) {
+            return redirect()->route('account')->withErrors(['convert' => $error]);
+        }
+        $conversion = $this->economy->convert($wallet, $client, $otp->identifier, $credits);
+
+        return $conversion->status === 'completed'
+            ? redirect()->route('account')->with('ok', "{$conversion->coins} {$client->coin_name} added to your {$client->name} account.")
+            : redirect()->route('account')->withErrors(['convert' => "{$client->name} didn’t accept it right now. Your credits are back in your wallet."]);
+    }
+
+    // GET /auth/handoff/{token}  -> one-time link an app made for a player
+    public function handoff(Request $request, $token)
+    {
+        $data = Cache::pull('handoff:' . $token);
+        if (!$data) {
+            return redirect()->route('home')->with('error', 'That link has expired. Open it again from your app.');
+        }
+
+        $player = Player::find($data['player_id']);
+        if (!$player || $player->status === 'banned') {
+            return redirect()->route('home');
+        }
+
+        Auth::guard('player')->login($player, true);
+        $request->session()->regenerate();
+        $client = ApiClient::find($data['client_id']);
+        if ($client) {
+            $this->rememberApp($request, $client, $data['return_url']);
+        }
+        $this->economy->checkIn($player, (int) $data['client_id']);
+
+        return $data['game']
+            ? redirect()->route('arcade.game', $data['game'])
+            : redirect()->route('home');
+    }
+
+    private function afterLogin(Request $request, Player $player, ?int $appId = null)
+    {
+        $request->session()->regenerate();
+        $this->economy->checkIn($player, $appId ?? $this->appId());
+
+        return redirect()->intended(route('home'));
+    }
+
+    // this browser now shows the app's arcade (its look, its games, its wallet) + "Back to app"
+    private function rememberApp(Request $request, ApiClient $client, ?string $returnUrl): void
+    {
+        $request->session()->put('from_app', [
+            'client_id' => $client->id,
+            'name'      => $client->name,
+            'url'       => $returnUrl ?: $client->app_url,
+        ]);
+    }
+
+    private function loginApps()
+    {
+        return ApiClient::where('is_active', true)->where('login_enabled', true)->orderBy('name')->get();
+    }
+}

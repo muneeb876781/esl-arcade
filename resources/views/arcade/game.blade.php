@@ -109,7 +109,90 @@
 @endsection
 
 @push('scripts')
+<div class="toast" id="credit-toast" role="status" aria-live="polite" hidden></div>
 <script>
+    // ---- credits: one session per match (load / restart -> start, game over -> end) ----
+    window.ghSessions = (function () {
+        var slug = @json($game->slug);
+        var urls = { start: @json(route('session.start')), base: @json(url('session')), login: @json(route('player.login')) };
+        var token = document.querySelector('meta[name="csrf-token"]').content;
+        var current = null, timer = null, toastTimer = null;
+
+        function post(url, body) {
+            return fetch(url, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify(body || {})
+            }).then(function (r) { return r.json(); });
+        }
+
+        function toast(html) {
+            var el = document.getElementById('credit-toast');
+            el.innerHTML = html;
+            el.hidden = false;
+            el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () { el.classList.remove('show'); setTimeout(function () { el.hidden = true; }, 300); }, 6000);
+        }
+        function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
+        function coin() { return '<span class="toast-coin" aria-hidden="true"></span>'; }
+
+        function showBalance(balance) {
+            var b = document.getElementById('wallet-balance');
+            if (b && balance != null) b.textContent = Intl.NumberFormat('en', { notation: 'compact' }).format(balance);
+        }
+
+        function showResult(res) {
+            if (!res || !res.success) return;
+            showBalance(res.balance);
+            var total = (res.awards || []).reduce(function (s, a) { return s + a.credits; }, 0);
+            if (res.signed_in && total > 0) {
+                toast(coin() + '<b>+' + total + ' credits</b><span>' + res.awards.map(function (a) { return esc(a.label); }).join(' · ') + '</span>'
+                    + (res.nudge ? '<em>' + esc(res.nudge) + '</em>' : ''));
+            } else if (res.signed_in && res.nudge) {
+                toast('<span>' + esc(res.nudge) + '</span>');
+            } else if (!res.signed_in && res.preview > 0) {
+                toast(coin() + '<b>You’d have earned ' + res.preview + ' credits</b><a href="' + urls.login + '">Sign in to keep them</a>');
+            }
+        }
+
+        function beat() {
+            if (current && !document.hidden) post(urls.base + '/' + current + '/beat').catch(function () {});
+        }
+
+        function start() {
+            stop(null);   // a new load ends the previous match without a score
+            post(urls.start, { game: slug }).then(function (res) {
+                if (!res.success) return;
+                current = res.session;
+                timer = setInterval(beat, 15000);
+                if (res.awards && res.awards.length) showResult({ success: true, signed_in: true, awards: res.awards, balance: res.balance });
+            }).catch(function () {});
+        }
+
+        function stop(score) {
+            if (!current) return;
+            var id = current;
+            current = null;
+            clearInterval(timer);
+            post(urls.base + '/' + id + '/end', { score: score }).then(function (res) {
+                if (score !== null) showResult(res);
+            }).catch(function () {});
+        }
+
+        // leaving the page: send the end with sendBeacon so it still arrives
+        window.addEventListener('pagehide', function () {
+            if (!current) return;
+            var data = new FormData();
+            data.append('_token', token);
+            navigator.sendBeacon(urls.base + '/' + current + '/end', data);
+            current = null;
+        });
+
+        return { start: start, end: stop };
+    })();
+
     (function () {
         var frame = document.getElementById('game-frame');
         var stage = document.getElementById('stage');
@@ -168,8 +251,11 @@
             if (d.type === 'GAME_READY') {
                 send('INIT', { platform: 'arcade' });
                 if (muted) send('MUTE');                  // also after Restart
+                ghSessions.start();                       // a new match
             }
             if (d.type === 'GAME_OVER') {
+                ghSessions.end(d.score);                  // credits for this match
+                setTimeout(ghSessions.start, 400);        // "play again" inside the game is the next match
                 document.getElementById('score-value').textContent = Number(d.score || 0).toLocaleString();
                 var box = document.getElementById('score');
                 box.classList.remove('show'); void box.offsetWidth; box.classList.add('show');

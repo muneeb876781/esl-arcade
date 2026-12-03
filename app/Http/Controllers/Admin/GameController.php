@@ -123,9 +123,14 @@ class GameController extends Controller
             'is_featured' => 'nullable|boolean',
             'thumbnail'   => ['nullable', 'file', 'max:2048', $this->imageRule()],
             'banner'      => ['nullable', 'file', 'max:4096', $this->imageRule()],
+            'min_seconds' => 'nullable|integer|min:0|max:3600',
         ]);
 
         $game->is_featured = $request->boolean('is_featured');
+        // credits
+        $game->earning_enabled = $request->boolean('earning_enabled');
+        $game->lower_is_better = $request->boolean('lower_is_better');
+        $game->min_seconds     = $data['min_seconds'] ?? null;
         $game->name        = $data['name'];
         $game->description = $data['description'] ?? null;
         $game->category    = $data['category'] ?? null;

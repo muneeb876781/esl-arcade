@@ -1,21 +1,45 @@
+@php
+    // an app's own arcade (ESL Arcade...) or TNZ Play
+    $siteName = $arcadeApp ? $arcadeApp->arcadeTitle() : config('gamehub.brand_title');
+    $me = auth('player')->user();
+    $fromApp = session('from_app');
+    $balance = $me ? app(\App\Services\EconomyService::class)->balance($me, (int) $arcadeApp?->id) : 0;
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#f3f4f6">
-    <title>@yield('title', config('gamehub.brand_title')) – {{ config('gamehub.brand_title') }}</title>
+    <meta name="theme-color" content="{{ $arcadeApp?->theme_bg ?: '#f3f4f6' }}">
+    <title>@yield('title', $siteName) – {{ $siteName }}</title>
     <meta name="description" content="@yield('description', 'Free games you can play right in your browser.')">
-    @include('partials.favicon')
-    @include('partials.theme-head')
+    @if ($arcadeApp && $arcadeApp->arcade_logo)
+        <link rel="icon" href="{{ $arcadeApp->arcadeLogoUrl() }}">
+    @elseif (!$arcadeApp)
+        @include('partials.favicon')
+    @endif
+    @unless ($arcadeApp)
+        @include('partials.theme-head')
+    @endunless
     <link rel="stylesheet" href="{{ asset('css/arcade.css') }}?v={{ @filemtime(public_path('css/arcade.css')) }}">
+    @if ($arcadeApp)
+        @include('partials.app-skin', ['app' => $arcadeApp])
+    @endif
     @stack('head')
 </head>
-<body>
+<body class="{{ $arcadeApp ? 'app-arcade' : '' }}">
     <header class="topbar {{ !empty($search) ? 'searching' : '' }}" id="topbar">
         <div class="wrap bar">
-            <a class="logo" href="{{ route('home') }}" aria-label="{{ config('gamehub.brand_title') }} home">@include('partials.logo', ['height' => 26])</a>
+            <a class="logo" href="{{ route('home') }}" aria-label="{{ $siteName }} home">
+                @if (!$arcadeApp)
+                    @include('partials.logo', ['height' => 26])
+                @elseif ($arcadeApp->arcade_logo)
+                    <img class="app-logo" src="{{ $arcadeApp->arcadeLogoUrl() }}" alt="{{ $siteName }}">
+                @else
+                    <span class="app-logo-text">{{ $siteName }}</span>
+                @endif
+            </a>
 
             <div class="top-tools">
                 <form class="search" action="{{ route('home') }}" method="GET" role="search" id="search-form"
@@ -28,7 +52,21 @@
                     <div class="suggest" id="suggest-list" role="listbox" hidden></div>
                 </form>
                 <button type="button" class="icon-btn search-open" id="search-open" aria-label="Search games">@include('partials.icon', ['name' => 'search', 'size' => 20])</button>
-                @include('partials.theme-toggle')
+                @unless ($arcadeApp)
+                    @include('partials.theme-toggle')
+                @endunless
+
+                @if ($arcadeApp && $fromApp && !empty($fromApp['url']) && (int) $fromApp['client_id'] === $arcadeApp->id)
+                    <a class="back-app" href="{{ $fromApp['url'] }}">@include('partials.icon', ['name' => 'back', 'size' => 16])<span>Back to {{ $fromApp['name'] }}</span></a>
+                @endif
+                @if ($me)
+                    <a class="wallet-chip" href="{{ route('account') }}" title="Your wallet" aria-label="Your wallet: {{ number_format($balance) }} credits">
+                        @include('partials.icon', ['name' => 'coin', 'size' => 18])
+                        <b id="wallet-balance">{{ \App\Models\Game::shortNumber($balance) }}</b>
+                    </a>
+                @else
+                    <a class="btn btn-primary signin-btn" href="{{ route('player.login') }}">Sign in</a>
+                @endif
             </div>
         </div>
 
@@ -51,12 +89,18 @@
         @endif
     </header>
 
+    @if (session('ok') || session('error'))
+        <div class="wrap flash-wrap">
+            <div class="flash {{ session('error') ? 'flash-error' : '' }}" role="status">{{ session('ok') ?: session('error') }}</div>
+        </div>
+    @endif
+
     <main>
         @yield('content')
     </main>
 
     <footer class="foot">
-        <div class="wrap">Play free in your browser. No download, no sign-up.</div>
+        <div class="wrap">Play free in your browser. No download needed. Sign in to keep the credits you earn.</div>
     </footer>
 
     <script>

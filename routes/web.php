@@ -6,6 +6,12 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GameController;
 use App\Http\Controllers\ArcadeController;
 use App\Http\Controllers\DocsController;
+use App\Http\Controllers\Player\AccountController;
+use App\Http\Controllers\Player\AuthController as PlayerAuthController;
+use App\Http\Controllers\Player\SessionController;
+use App\Http\Controllers\Admin\ConversionController;
+use App\Http\Controllers\Admin\EconomyController;
+use App\Http\Controllers\Admin\PlayerController;
 use Illuminate\Support\Facades\Route;
 
 // ------------------------------------------------------------
@@ -19,6 +25,35 @@ Route::post('game/{slug}/like', [ArcadeController::class, 'like'])
     ->where('slug', '[A-Za-z0-9_-]+')
     ->middleware('throttle:30,1')
     ->name('arcade.like');
+
+// ------------------------------------------------------------
+// Players: sign in, wallet, matches
+// ------------------------------------------------------------
+Route::middleware('guest:player')->group(function () {
+    Route::get('login', [PlayerAuthController::class, 'showLogin'])->name('player.login');
+    Route::post('login', [PlayerAuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::get('register', [PlayerAuthController::class, 'showRegister'])->name('player.register');
+    Route::post('register', [PlayerAuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::get('login/app/{client}', [PlayerAuthController::class, 'showAppLogin'])->name('player.app-login');
+    Route::post('login/app/{client}', [PlayerAuthController::class, 'appSend'])->middleware('throttle:10,1');
+});
+Route::get('otp/{token}', [PlayerAuthController::class, 'showOtp'])->name('player.otp');
+Route::post('otp/{token}', [PlayerAuthController::class, 'verifyOtp'])->middleware('throttle:10,1');
+Route::get('auth/handoff/{token}', [PlayerAuthController::class, 'handoff'])->name('player.handoff');
+Route::post('logout', [PlayerAuthController::class, 'logout'])->name('player.logout');
+
+Route::middleware('auth:player')->group(function () {
+    Route::get('account', [AccountController::class, 'show'])->name('account');
+    Route::post('account/claim/{rule}', [AccountController::class, 'claim'])->middleware('throttle:30,1')->name('account.claim');
+    Route::post('account/link/{client}', [AccountController::class, 'link'])->middleware('throttle:10,1')->name('account.link');
+    Route::post('account/convert/{client}', [AccountController::class, 'convert'])->middleware('throttle:10,1')->name('account.convert');
+    Route::post('account/profile', [AccountController::class, 'profile'])->name('account.profile');
+});
+Route::get('me/today', [AccountController::class, 'today'])->middleware('throttle:60,1')->name('me.today');
+
+Route::post('session/start', [SessionController::class, 'start'])->middleware('throttle:30,1')->name('session.start');
+Route::post('session/{token}/beat', [SessionController::class, 'beat'])->middleware('throttle:20,1')->name('session.beat');
+Route::post('session/{token}/end', [SessionController::class, 'end'])->middleware('throttle:30,1')->name('session.end');
 
 // ------------------------------------------------------------
 // Admin
@@ -61,5 +96,24 @@ Route::prefix('admin')->group(function () {
         Route::post('clients/{client}/toggle', [ApiClientController::class, 'toggle'])->name('clients.toggle');
         Route::post('clients/{client}/regenerate', [ApiClientController::class, 'regenerate'])->name('clients.regenerate');
         Route::delete('clients/{client}', [ApiClientController::class, 'destroy'])->name('clients.destroy');
+
+        // Economy: settings + reward rules
+        Route::get('economy', [EconomyController::class, 'index'])->name('economy.index');
+        Route::put('economy/settings', [EconomyController::class, 'saveSettings'])->name('economy.settings');
+        Route::get('economy/rules/create', [EconomyController::class, 'create'])->name('economy.rules.create');
+        Route::post('economy/rules', [EconomyController::class, 'store'])->name('economy.rules.store');
+        Route::get('economy/rules/{rule}/edit', [EconomyController::class, 'edit'])->name('economy.rules.edit');
+        Route::put('economy/rules/{rule}', [EconomyController::class, 'update'])->name('economy.rules.update');
+        Route::post('economy/rules/{rule}/toggle', [EconomyController::class, 'toggle'])->name('economy.rules.toggle');
+        Route::delete('economy/rules/{rule}', [EconomyController::class, 'destroy'])->name('economy.rules.destroy');
+
+        // Players + wallets
+        Route::get('players', [PlayerController::class, 'index'])->name('players.index');
+        Route::get('players/{player}', [PlayerController::class, 'show'])->name('players.show');
+        Route::post('players/{player}/adjust', [PlayerController::class, 'adjust'])->name('players.adjust');
+        Route::post('players/{player}/status', [PlayerController::class, 'status'])->name('players.status');
+
+        // Conversions to apps
+        Route::get('conversions', [ConversionController::class, 'index'])->name('conversions.index');
     });
 });

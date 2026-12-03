@@ -19,6 +19,7 @@ Game Hub stores the games. Your app asks which games it may show, gets a link fo
 9. [Plays and likes](#plays-and-likes)
 10. [Good practice](#good-practice)
 11. [Troubleshooting](#troubleshooting)
+12. [App integration: players, OTP and coins](#app-integration-players-otp-and-coins) — also in `docs/APP-INTEGRATION.md`
 
 ---
 
@@ -446,7 +447,7 @@ Games handle `INIT`, `PAUSE` and the others only if their developer added suppor
 2. Your app sends the score **to your own backend**, together with your user's login token and your own match id.
 3. **Your backend** checks the score and decides any coins or rewards.
 
-Game Hub never gives rewards and never sees your users' logins.
+This is for games your app loads itself. Separately, players who play **on TNZ Play** earn TNZ credits there and can convert them into your coins — see [App integration](#app-integration-players-otp-and-coins).
 
 > **Never trust a score as-is.** It comes from the player's device, and anyone can fake the message. Check it on your backend: minimum play time, a cap per match, a daily cap, and a flag for the same score repeating. If a game sends a replay `receipt` in `extra`, your backend can replay it to verify the score.
 

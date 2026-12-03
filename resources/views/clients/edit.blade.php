@@ -6,11 +6,11 @@
 <div class="page-head">
     <div>
         <h1>{{ $client->name }}</h1>
-        <p>Choose which games this key can load. Other games return 403 for this key.</p>
+        <p>Game access for this key, and how this app’s players sign in and convert credits.</p>
     </div>
 </div>
 
-<form method="POST" action="{{ route('clients.update', $client) }}">
+<form method="POST" action="{{ route('clients.update', $client) }}" enctype="multipart/form-data">
     @csrf
     @method('PUT')
 
@@ -32,7 +32,7 @@
     @php $access = old('access', $client->all_games ? 'all' : 'selected'); @endphp
 
     <div class="panel">
-        <h2>Game access</h2>
+        <h2>Game access <small>These are also the only games in this app’s arcade</small></h2>
 
         <div class="radio-cards">
             <label>
@@ -63,11 +63,253 @@
         </fieldset>
     </div>
 
+    <div class="panel">
+        <h2>Players and coins <small>Leave the URLs empty if this app doesn’t take part</small></h2>
+
+        <div class="row">
+            <div>
+                <label for="identifier_label">How players are identified</label>
+                <input type="text" id="identifier_label" name="identifier_label" value="{{ old('identifier_label', $client->identifier_label) }}" placeholder="Mobile number" required>
+                <div class="hint">Shown on the sign-in form, e.g. “Jazz number”.</div>
+            </div>
+            <div>
+                <label for="identifier_pattern">Format check <span class="muted">(optional)</span></label>
+                <input type="text" id="identifier_pattern" name="identifier_pattern" value="{{ old('identifier_pattern', $client->identifier_pattern) }}" placeholder="^923\d{9}$">
+                <div class="hint">A regular expression. Spaces and dashes are removed before checking.</div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div>
+                <label for="app_url">App link <span class="muted">(optional)</span></label>
+                <input type="url" id="app_url" name="app_url" value="{{ old('app_url', $client->app_url) }}" placeholder="https://jazzesl.com.pk">
+                <div class="hint">Where the “Back to app” button goes.</div>
+            </div>
+            <div>
+                <label for="app_secret">Signing secret</label>
+                <input type="password" id="app_secret" name="app_secret" autocomplete="new-password" placeholder="{{ $client->app_secret ? 'Saved — leave empty to keep' : 'At least 16 characters' }}">
+                <div class="hint">Both sides sign requests with this. Share it with the app team privately.</div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div>
+                <label for="otp_send_url">Send OTP URL</label>
+                <input type="url" id="otp_send_url" name="otp_send_url" value="{{ old('otp_send_url', $client->otp_send_url) }}" placeholder="https://app.example.com/api/tnz/send-otp">
+            </div>
+            <div>
+                <label for="otp_verify_url">Check OTP URL</label>
+                <input type="url" id="otp_verify_url" name="otp_verify_url" value="{{ old('otp_verify_url', $client->otp_verify_url) }}" placeholder="https://app.example.com/api/tnz/verify-otp">
+            </div>
+        </div>
+        <div class="row">
+            <div>
+                <label for="credit_url">Add coins URL</label>
+                <input type="url" id="credit_url" name="credit_url" value="{{ old('credit_url', $client->credit_url) }}" placeholder="https://app.example.com/api/tnz/credit">
+            </div>
+            <div></div>
+        </div>
+        <div class="hint" style="margin-top: -4px;">What each URL receives and must answer is in the API docs, “App integration”.</div>
+
+        <label class="check"><input type="checkbox" name="handoff_enabled" value="1" @checked(old('handoff_enabled', $client->handoff_enabled))> The app can send signed-in players to TNZ Play (handoff API)</label>
+        <label class="check"><input type="checkbox" name="login_enabled" value="1" @checked(old('login_enabled', $client->login_enabled))> Show “Sign in with {{ $client->name }}” on the TNZ Play sign-in page</label>
+        <label class="check"><input type="checkbox" name="convert_enabled" value="1" @checked(old('convert_enabled', $client->convert_enabled))> Players can convert credits to this app’s coins</label>
+        <label class="check"><input type="checkbox" name="otp_on_convert" value="1" @checked(old('otp_on_convert', $client->otp_on_convert))> Ask for an OTP on every conversion <span class="muted" style="font-weight: 400;">— off: only the first time, when linking</span></label>
+
+        <div class="row row-4" style="margin-top: 14px;">
+            <div>
+                <label for="coin_name">Coin name</label>
+                <input type="text" id="coin_name" name="coin_name" value="{{ old('coin_name', $client->coin_name) }}" placeholder="coins" required>
+            </div>
+            <div>
+                <label for="rate_credits">Rate</label>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <input type="number" id="rate_credits" name="rate_credits" min="1" value="{{ old('rate_credits', $client->rate_credits) }}" required style="margin: 0;">
+                    <span class="muted" style="white-space: nowrap;">credits =</span>
+                </div>
+            </div>
+            <div>
+                <label for="rate_coins">&nbsp;</label>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <input type="number" id="rate_coins" name="rate_coins" min="1" value="{{ old('rate_coins', $client->rate_coins) }}" required style="margin: 0;">
+                    <span class="muted" id="coin-label" style="white-space: nowrap;">{{ $client->coin_name }}</span>
+                </div>
+            </div>
+            <div>
+                <label for="min_credits">Smallest conversion</label>
+                <input type="number" id="min_credits" name="min_credits" min="1" value="{{ old('min_credits', $client->min_credits) }}" required>
+            </div>
+        </div>
+        <div class="row">
+            <div>
+                <label for="max_credits_day">Most credits a player can convert a day <span class="muted">(optional)</span></label>
+                <input type="number" id="max_credits_day" name="max_credits_day" min="1" value="{{ old('max_credits_day', $client->max_credits_day) }}" placeholder="No limit">
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Arcade <small>What this app’s players see: they get this look, only this key’s games, and their own wallet</small></h2>
+
+        <div class="row">
+            <div>
+                <label for="arcade_name">Arcade name</label>
+                <input type="text" id="arcade_name" name="arcade_name" maxlength="60" value="{{ old('arcade_name', $client->arcade_name) }}" placeholder="{{ $client->name }} Arcade">
+                <div class="hint">Shown in the browser tab and when there’s no logo. Empty = “{{ $client->name }}”.</div>
+            </div>
+            <div>
+                <label for="arcade_host">Own address <span class="muted">(optional)</span></label>
+                <input type="text" id="arcade_host" name="arcade_host" maxlength="150" value="{{ old('arcade_host', $client->arcade_host) }}" placeholder="games.jazzesl.com.pk">
+                <div class="hint">Point this domain at this server. Anyone opening it sees this arcade. Without it, players see it after coming from the app.</div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div>
+                <label for="arcade_logo">Logo</label>
+                @if ($client->arcade_logo)
+                    <div class="logo-current" style="background: {{ $client->theme_bg ?: '#f3f4f6' }};"><img src="{{ $client->arcadeLogoUrl() }}" alt=""></div>
+                @endif
+                <input type="file" id="arcade_logo" name="arcade_logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif">
+                <div class="hint">Wide logo, PNG/SVG with a transparent background. Shown 34px tall.</div>
+                @if ($client->arcade_logo)
+                    <label class="check" style="margin-top: 6px;"><input type="checkbox" name="remove_logo" value="1"> Remove logo</label>
+                @endif
+            </div>
+            <div>
+                <label for="skin-preset">Start from</label>
+                <select id="skin-preset">
+                    <option value="">Pick a style to fill the colours…</option>
+                    <option value="dark-yellow">Dark navy + yellow (ESL style)</option>
+                    <option value="light-lime">Light + lime green + pink (ZVL style)</option>
+                    <option value="dark-red">Dark + red</option>
+                    <option value="light-blue">Light + blue</option>
+                    <option value="tnz">TNZ Play default</option>
+                </select>
+                <div class="hint">Then fine-tune below.</div>
+            </div>
+        </div>
+
+        <div class="row row-4" style="margin-top: 14px;">
+            <div>
+                <label for="theme_mode">Mode</label>
+                <select id="theme_mode" name="theme_mode">
+                    <option value="light" @selected(old('theme_mode', $client->theme_mode) === 'light')>Light</option>
+                    <option value="dark" @selected(old('theme_mode', $client->theme_mode) === 'dark')>Dark</option>
+                </select>
+            </div>
+            <div>
+                <label for="theme_font">Heading font</label>
+                <select id="theme_font" name="theme_font">
+                    @foreach (\App\Models\ApiClient::FONTS as $font => $label)
+                        <option value="{{ $font }}" @selected(old('theme_font', $client->theme_font) === $font)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div style="grid-column: span 2;">
+                <label class="check" style="margin-top: 34px;"><input type="checkbox" id="theme_caps" name="theme_caps" value="1" @checked(old('theme_caps', $client->theme_caps))> Headings in capitals</label>
+            </div>
+        </div>
+
+        <div class="swatches">
+            @foreach ([
+                'theme_bg' => ['Page background', '#f3f4f6'],
+                'theme_card' => ['Cards', '#fafbfc'],
+                'theme_accent' => ['Buttons', '#0b7f5c'],
+                'theme_on_accent' => ['Button text', '#ffffff'],
+                'theme_highlight' => ['Highlight', '#0b7f5c'],
+            ] as $field => [$label, $default])
+                <div class="swatch">
+                    <label for="{{ $field }}">{{ $label }}</label>
+                    <div class="swatch-row">
+                        <input type="color" data-for="{{ $field }}" value="{{ old($field, $client->$field) ?: $default }}" aria-label="{{ $label }} colour picker">
+                        <input type="text" id="{{ $field }}" name="{{ $field }}" maxlength="7" value="{{ old($field, $client->$field) }}" placeholder="{{ $default }}">
+                    </div>
+                </div>
+            @endforeach
+        </div>
+        <div class="hint">Empty = TNZ Play’s colour. Highlight colours the wallet chip.</div>
+
+        <div class="skin-preview" id="skin-preview" aria-hidden="true">
+            <div class="sp-card">
+                <span class="sp-title">Popular right now</span>
+                <span class="sp-text">Mandi Merge · Puzzle</span>
+                <span class="sp-row"><span class="sp-btn">Play now</span><span class="sp-chip">● 120</span></span>
+            </div>
+        </div>
+    </div>
+
     <p style="display: flex; gap: 10px;">
-        <button class="btn btn-primary" type="submit">Save access</button>
+        <button class="btn btn-primary" type="submit">Save</button>
         <a class="btn btn-soft" href="{{ route('clients.index') }}">Cancel</a>
     </p>
 </form>
+<script>
+// arcade skin: presets, colour pickers <-> text fields, live preview
+(function () {
+    var presets = {
+        'dark-yellow': { theme_mode: 'dark', theme_bg: '#0f1a2e', theme_card: '#1a2740', theme_accent: '#ffd400', theme_on_accent: '#111111', theme_highlight: '#e0242f', theme_font: 'Teko', caps: true },
+        'light-lime': { theme_mode: 'light', theme_bg: '#eef5e3', theme_card: '#ffffff', theme_accent: '#8cc63f', theme_on_accent: '#ffffff', theme_highlight: '#e6007e', theme_font: 'Kanit', caps: false },
+        'dark-red': { theme_mode: 'dark', theme_bg: '#141414', theme_card: '#1f1f1f', theme_accent: '#e53935', theme_on_accent: '#ffffff', theme_highlight: '#ffb300', theme_font: 'Oswald', caps: true },
+        'light-blue': { theme_mode: 'light', theme_bg: '#f1f5fb', theme_card: '#ffffff', theme_accent: '#1a73e8', theme_on_accent: '#ffffff', theme_highlight: '#1a73e8', theme_font: 'Poppins', caps: false },
+        'tnz': { theme_mode: 'light', theme_bg: '', theme_card: '', theme_accent: '', theme_on_accent: '', theme_highlight: '', theme_font: '', caps: false }
+    };
+    var fields = ['theme_bg', 'theme_card', 'theme_accent', 'theme_on_accent', 'theme_highlight'];
+    var defaults = { theme_bg: '#f3f4f6', theme_card: '#fafbfc', theme_accent: '#0b7f5c', theme_on_accent: '#ffffff', theme_highlight: '#0b7f5c' };
+    var preview = document.getElementById('skin-preview');
+
+    function val(f) { var v = document.getElementById(f).value.trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : ''; }
+    function paint() {
+        var dark = document.getElementById('theme_mode').value === 'dark';
+        var bg = val('theme_bg') || (dark ? '#202124' : defaults.theme_bg);
+        var card = val('theme_card') || (dark ? '#292a2d' : defaults.theme_card);
+        var accent = val('theme_accent') || (dark ? '#5bb974' : defaults.theme_accent);
+        preview.style.background = bg;
+        preview.querySelector('.sp-card').style.background = card;
+        preview.querySelector('.sp-card').style.color = dark ? '#e8eaed' : '#2b2f36';
+        preview.querySelector('.sp-btn').style.background = accent;
+        preview.querySelector('.sp-btn').style.color = val('theme_on_accent') || '#ffffff';
+        preview.querySelector('.sp-chip').style.borderColor = val('theme_highlight') || accent;
+        preview.querySelector('.sp-chip').style.color = val('theme_highlight') || accent;
+        var title = preview.querySelector('.sp-title');
+        var font = document.getElementById('theme_font').value;
+        title.style.fontFamily = font ? '"' + font + '", sans-serif' : '';
+        title.style.textTransform = document.getElementById('theme_caps').checked ? 'uppercase' : 'none';
+    }
+
+    fields.forEach(function (f) {
+        var text = document.getElementById(f);
+        var picker = document.querySelector('[data-for="' + f + '"]');
+        picker.addEventListener('input', function () { text.value = picker.value; paint(); });
+        text.addEventListener('input', function () { if (val(f)) picker.value = val(f); paint(); });
+    });
+    ['theme_mode', 'theme_font', 'theme_caps'].forEach(function (id) { document.getElementById(id).addEventListener('change', paint); });
+
+    document.getElementById('skin-preset').addEventListener('change', function () {
+        var p = presets[this.value];
+        if (!p) return;
+        fields.forEach(function (f) {
+            document.getElementById(f).value = p[f];
+            document.querySelector('[data-for="' + f + '"]').value = p[f] || defaults[f];
+        });
+        document.getElementById('theme_mode').value = p.theme_mode;
+        document.getElementById('theme_font').value = p.theme_font;
+        document.getElementById('theme_caps').checked = p.caps;
+        paint();
+    });
+
+    // load the heading fonts for the preview only
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Barlow+Condensed:wght@600&family=Teko:wght@600&family=Rajdhani:wght@600&family=Kanit:wght@600&family=Poppins:wght@600&display=swap';
+    document.head.appendChild(link);
+    paint();
+})();
+
+document.getElementById('coin_name').addEventListener('input', function () {
+    document.getElementById('coin-label').textContent = this.value || 'coins';
+});
+</script>
 @endsection
 
 @push('scripts')

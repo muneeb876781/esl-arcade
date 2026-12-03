@@ -3,13 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Game;
+use App\Services\EconomyService;
 use App\Services\GameService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 class ArcadeController extends Controller
 {
-    public function __construct(private GameService $games)
+    public function __construct(private GameService $games, private EconomyService $economy)
     {
     }
 
@@ -20,7 +22,7 @@ class ArcadeController extends Controller
         $category = $request->filled('category') ? $request->category : null;
         $search   = trim((string) $request->q);
 
-        $query = Game::playable()
+        $query = $this->catalogue()
             ->when($category, fn ($q) => $q->where('category', $category));
 
         if ($sort === 'new') {
@@ -38,8 +40,8 @@ class ArcadeController extends Controller
         }
 
         // hero: a featured game, otherwise the most played one
-        $featured = Game::playable()->where('is_featured', true)->orderBy('sort_order')->first()
-            ?? Game::playable()->orderByDesc('plays_count')->first();
+        $featured = $this->catalogue()->where('is_featured', true)->orderBy('sort_order')->first()
+            ?? $this->catalogue()->orderByDesc('plays_count')->first();
 
         // hero collage: featured game (big tile) + up to 8 more, games with pictures first
         $collage   = collect();
@@ -47,7 +49,7 @@ class ArcadeController extends Controller
         $spotlight = collect();
 
         if ($featured) {
-            $others = Game::playable()
+            $others = $this->catalogue()
                 ->where('id', '!=', $featured->id)
                 ->orderByRaw('thumbnail is null')
                 ->orderByDesc('plays_count')
@@ -56,14 +58,14 @@ class ArcadeController extends Controller
 
             $collage = collect([$featured])->merge($others);
 
-            $trending = Game::playable()
+            $trending = $this->catalogue()
                 ->where('id', '!=', $featured->id)
                 ->orderByDesc('plays_count')
                 ->limit(3)
                 ->get();
 
             // banner under the collage: featured games first, games with a banner picture first
-            $spotlight = Game::playable()
+            $spotlight = $this->catalogue()
                 ->where('id', '!=', $featured->id)
                 ->orderByDesc('is_featured')
                 ->orderByRaw('banner is null')
@@ -82,7 +84,7 @@ class ArcadeController extends Controller
         $more   = collect();   // games from small categories
 
         if (!$category && $search === '') {
-            $all = Game::playable()->orderByDesc('plays_count')->get();
+            $all = $this->catalogue()->orderByDesc('plays_count')->get();
 
             $slider = $all->where('id', '!=', $featured?->id)->take(12)->values();
 
@@ -125,6 +127,7 @@ class ArcadeController extends Controller
             'featuredLiked' => $featured ? $this->games->isLiked($featured, $this->visitorId($request)) : false,
             // the full grid: category pages, search, a chosen sort, or a home page with too few games for rows
             'showAll'    => $category || $search !== '' || $request->filled('sort') || $rows->isEmpty(),
+            'today'      => $this->todayCard($request),
             'categories' => $this->categories(),
             'sort'       => $sort,
             'category'   => $category,
@@ -140,7 +143,7 @@ class ArcadeController extends Controller
             return response()->json(['success' => true, 'games' => []]);
         }
 
-        $games = $this->games->searchGames(Game::playable()->orderByDesc('plays_count')->get(), $search)->take(6);
+        $games = $this->games->searchGames($this->catalogue()->orderByDesc('plays_count')->get(), $search)->take(6);
 
         return response()->json([
             'success' => true,
@@ -157,20 +160,24 @@ class ArcadeController extends Controller
     // GET /game/{slug}  -> player + details on one page
     public function game(Request $request, $slug)
     {
-        $game = Game::playable()->where('slug', $slug)->firstOrFail();
+        $game = $this->catalogue()->where('slug', $slug)->firstOrFail();
         $live = $game->liveVersion();
 
-        $more = Game::playable()
+        $more = $this->catalogue()
             ->where('id', '!=', $game->id)
             ->orderByRaw('category = ? desc', [$game->category ?? ''])  // same category first
             ->orderByDesc('plays_count')
             ->limit(8)
             ->get();
 
+        if ($player = Auth::guard('player')->user()) {
+            $this->economy->checkIn($player, $this->appId());
+        }
+
         return view('arcade.game', [
             'game'    => $game,
             'live'    => $live,
-            'playUrl' => $this->games->launchUrl($game),   // signed, public arcade
+            'playUrl' => $this->games->launchUrl($game, $this->appId()),   // signed; plays count for the app
             'liked'      => $this->games->isLiked($game, $this->visitorId($request)),
             'more'       => $more,
             'categories' => $this->categories(),
@@ -180,7 +187,7 @@ class ArcadeController extends Controller
     // POST /game/{slug}/like  -> toggle like for this browser
     public function like(Request $request, $slug)
     {
-        $game      = Game::playable()->where('slug', $slug)->firstOrFail();
+        $game      = $this->catalogue()->where('slug', $slug)->firstOrFail();
         $visitorId = $this->visitorId($request);
 
         if (!$visitorId) {
@@ -188,7 +195,7 @@ class ArcadeController extends Controller
             cookie()->queue('gh_vid', $visitorId, 60 * 24 * 365 * 2); // 2 years
         }
 
-        $result = $this->games->toggleLike($game, $visitorId, $request->ip());
+        $result = $this->games->toggleLike($game, $visitorId, $request->ip(), $this->arcadeApp()?->id);
 
         return response()->json([
             'success' => true,
@@ -197,10 +204,16 @@ class ArcadeController extends Controller
         ]);
     }
 
+    // games in this arcade: an app's own games (ESL, ZVL...), or all games on TNZ Play
+    private function catalogue()
+    {
+        return Game::playable()->forArcade($this->arcadeApp());
+    }
+
     // category tiles under the top bar: name => icon url (the most played game's icon)
     private function categories()
     {
-        return Game::playable()
+        return $this->catalogue()
             ->whereNotNull('category')
             ->where('category', '!=', '')
             ->orderByDesc('plays_count')
@@ -208,6 +221,23 @@ class ArcadeController extends Controller
             ->groupBy('category')
             ->map(fn ($list) => optional($list->first(fn ($g) => $g->thumbnail))->thumbnail_url)
             ->sortKeys();
+    }
+
+    // the "Today" card: goals + nudge for players, a preview for guests
+    private function todayCard(Request $request): ?array
+    {
+        $player = Auth::guard('player')->user();
+        if ($player) {
+            $this->economy->checkIn($player, $this->appId());
+        }
+        $summary = $this->economy->summary($player, $player ? null : $this->visitorId($request), $this->appId());
+
+        // nothing to show when there are no goals and earning is off
+        if (!$summary['earning_on'] && !count($summary['goals'])) {
+            return null;
+        }
+
+        return $summary + ['signed_in' => (bool) $player];
     }
 
     private function visitorId(Request $request): ?string

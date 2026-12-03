@@ -52,6 +52,25 @@
         </div>
 
         <div class="panel">
+            <h2>Credits</h2>
+            <label class="check" style="margin-top: 0;">
+                <input type="checkbox" name="earning_enabled" value="1" @checked(old('earning_enabled', $game->earning_enabled ?? true))> Players earn TNZ credits in this game
+            </label>
+            <div class="row" style="margin-top: 12px;">
+                <div>
+                    <label for="min_seconds">Shortest match that counts <span class="muted">(seconds)</span></label>
+                    <input type="number" id="min_seconds" name="min_seconds" min="0" max="3600" value="{{ old('min_seconds', $game->min_seconds) }}" placeholder="Default: {{ app(\App\Services\EconomyService::class)->setting('min_match_seconds') }}">
+                    <div class="hint">Raise it for long games, lower it for quick ones.</div>
+                </div>
+                <div>
+                    <label class="check" style="margin-top: 38px;">
+                        <input type="checkbox" name="lower_is_better" value="1" @checked(old('lower_is_better', $game->lower_is_better))> Lower score is better <span class="muted" style="font-weight: 400;">(times, moves)</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
             <h2>Images</h2>
 
             <label for="thumbnail">Thumbnail</label>
