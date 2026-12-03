@@ -40,6 +40,12 @@
         <div class="nudge nudge-muted">Earning is paused right now. Your credits are safe.</div>
     @endunless
 
+    {{-- convert: the main thing on this page --}}
+    @php $convertApps = $apps->where('convert_enabled', true)->filter(fn ($a) => $a->credit_url)->values(); @endphp
+    @if ($convertApps->count())
+        @include('player._convert')
+    @endif
+
     <div class="account-grid">
         <div class="account-main">
             {{-- goals --}}
@@ -47,43 +53,6 @@
                 <section class="panel-card">
                     <h2>Today’s goals</h2>
                     @include('player._goals', ['goals' => $summary['goals'], 'signedIn' => true])
-                </section>
-            @endif
-
-            {{-- convert --}}
-            @php $convertApps = $apps->where('convert_enabled', true)->filter(fn ($a) => $a->credit_url); @endphp
-            @if ($convertApps->count())
-                <section class="panel-card" id="convert">
-                    <h2>Turn credits into coins</h2>
-                    <p class="muted">{{ $arcadeApp ? $arcadeApp->name . ' sends you a code to confirm, then the coins land in your account there.' : 'Pick an app. It sends you a code to confirm, then the coins land in your account there.' }}</p>
-                    @error('convert')<div class="form-error" role="alert">{{ $message }}</div>@enderror
-                    <div class="convert-list">
-                        @foreach ($convertApps as $app)
-                            @php $identity = $linked->get($app->id); @endphp
-                            <form method="POST" action="{{ route('account.convert', $app) }}" class="convert-card"
-                                  data-rate-credits="{{ $app->rate_credits }}" data-rate-coins="{{ $app->rate_coins }}" data-coin="{{ $app->coin_name }}" data-min="{{ $app->min_credits }}">
-                                @csrf
-                                <div class="cc-head">
-                                    <b>{{ $app->name }}</b>
-                                    <span class="muted">{{ number_format($app->rate_credits) }} credits = {{ number_format($app->rate_coins) }} {{ $app->coin_name }}</span>
-                                </div>
-                                @if ($identity)
-                                    <span class="cc-account">@include('partials.icon', ['name' => 'link', 'size' => 14]) {{ $identity->identifier }}</span>
-                                @else
-                                    <label for="cid-{{ $app->id }}">Your {{ $app->name }} {{ $app->identifier_label }}</label>
-                                    <input type="text" id="cid-{{ $app->id }}" name="identifier" maxlength="150" required>
-                                @endif
-                                <label for="cc-{{ $app->id }}">Credits to convert</label>
-                                <div class="cc-row">
-                                    <input type="number" id="cc-{{ $app->id }}" name="credits" min="{{ $app->min_credits }}" max="{{ $wallet->credits }}"
-                                           step="1" value="{{ old('credits', min($wallet->credits, max($app->min_credits, $app->rate_credits))) }}" required>
-                                    <button class="btn btn-primary" type="submit" @disabled($wallet->credits < $app->min_credits)>Convert</button>
-                                </div>
-                                <span class="cc-quote" aria-live="polite"></span>
-                                <span class="field-hint">Minimum {{ number_format($app->min_credits) }}{{ $app->max_credits_day ? ' · up to ' . number_format($app->max_credits_day) . ' a day' : '' }}</span>
-                            </form>
-                        @endforeach
-                    </div>
                 </section>
             @endif
 
@@ -175,26 +144,6 @@
 @endsection
 
 @push('scripts')
-<script>
-    // live "= 30 coins" under each convert box
-    document.querySelectorAll('.convert-card').forEach(function (form) {
-        var input = form.querySelector('input[name="credits"]');
-        var out = form.querySelector('.cc-quote');
-        var rc = +form.dataset.rateCredits, ro = +form.dataset.rateCoins;
-        function update() {
-            var credits = Math.max(0, parseInt(input.value, 10) || 0);
-            var coins = Math.floor(credits * ro / rc);
-            var used = Math.ceil(coins * rc / ro);
-            var min = +form.dataset.min;
-            out.classList.toggle('cc-short', credits < min);
-            out.textContent = credits < min
-                ? 'Play a bit more: you need ' + min.toLocaleString() + ' credits to convert'
-                : coins > 0
-                ? '= ' + coins.toLocaleString() + ' ' + form.dataset.coin + (used !== credits ? ' (uses ' + used.toLocaleString() + ' credits)' : '')
-                : '';
-        }
-        input.addEventListener('input', update);
-        update();
-    });
-</script>
+@include('player._convert-modals')
+@include('player._convert-js')
 @endpush

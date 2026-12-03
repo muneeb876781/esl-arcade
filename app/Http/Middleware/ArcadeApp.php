@@ -25,6 +25,11 @@ class ArcadeApp
             $app = ApiClient::where('is_active', true)->find($id);
         }
 
+        // session-only app: the session cookie ends when the browser / app is closed
+        if ($app && $app->session_only) {
+            config(['session.expire_on_close' => true]);
+        }
+
         $request->attributes->set('arcade_app', $app);
         View::share('arcadeApp', $app);
 

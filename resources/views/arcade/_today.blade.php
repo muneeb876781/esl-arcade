@@ -32,6 +32,23 @@
         @endif
     </div>
 
+    {{-- convert nudge: enough credits -> convert now; not yet -> how many more --}}
+    @if (!empty($today['convert']))
+        @php $cv = $today['convert']; @endphp
+        <div class="today-convert {{ $cv['ready'] ? 'is-ready' : '' }}">
+            <span class="tc-icon" aria-hidden="true">@include('partials.icon', ['name' => 'coin', 'size' => 22])</span>
+            @if ($cv['ready'])
+                <span class="tc-text"><b>{{ number_format($cv['credits']) }} credits = {{ number_format($cv['coins']) }} {{ $cv['coin'] }}</b>
+                    <small>Send them to your {{ $cv['app'] }} account now.</small></span>
+                <a class="btn btn-primary" href="{{ route('account') }}#convert">Convert</a>
+            @else
+                <span class="tc-text"><b>Earn {{ number_format($cv['need']) }} more {{ Str::plural('credit', $cv['need']) }} to get {{ $cv['coin'] }}</b>
+                    <small>{{ number_format($cv['credits']) }} of {{ number_format($cv['min']) }} credits</small>
+                    <span class="progress" aria-hidden="true"><span style="width: {{ $cv['percent'] }}%"></span></span></span>
+            @endif
+        </div>
+    @endif
+
     @if ($goals->count())
         @include('player._goals', ['goals' => $goals->values()->all(), 'signedIn' => $today['signed_in']])
     @endif

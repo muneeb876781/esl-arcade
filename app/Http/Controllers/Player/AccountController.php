@@ -40,6 +40,8 @@ class AccountController extends Controller
             'canLink'     => !$appId,   // linking other apps only on TNZ Play
             'history'     => $player->transactions()->where('app_id', $appId)->latest('id')->limit(30)->get(),
             'conversions' => $player->conversions()->where('wallet_app_id', $appId)->with('client')->latest('id')->limit(10)->get(),
+            // just converted: shown in the result pop-up
+            'converted'   => session('conversion') ? $player->conversions()->with('client')->find(session('conversion')) : null,
         ]);
     }
 
@@ -124,9 +126,8 @@ class AccountController extends Controller
 
         $conversion = $this->economy->convert($wallet, $client, $identifier, $credits);
 
-        return $conversion->status === 'completed'
-            ? back()->with('ok', "{$conversion->coins} {$client->coin_name} added to your {$client->name} account.")
-            : back()->withErrors(['convert' => "{$client->name} didn’t accept it right now. Your credits are back in your wallet."]);
+        // the wallet page shows the result in a pop-up
+        return redirect()->route('account')->with('conversion', $conversion->id);
     }
 
     // POST /account/profile  -> name, and email + password for players who came from an app

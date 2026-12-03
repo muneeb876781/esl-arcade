@@ -153,6 +153,7 @@ CREATE TABLE `api_clients` (
   `min_credits` int unsigned NOT NULL DEFAULT 100,
   `max_credits_day` int unsigned DEFAULT NULL,
   `otp_on_convert` tinyint(1) NOT NULL DEFAULT 1,
+  `session_only` tinyint(1) NOT NULL DEFAULT 1,
   `arcade_name` varchar(60) DEFAULT NULL,
   `arcade_host` varchar(150) DEFAULT NULL,
   `arcade_logo` varchar(255) DEFAULT NULL,
@@ -449,7 +450,8 @@ INSERT INTO `migrations` (`migration`, `batch`) VALUES
 ('2026_12_04_000009_add_app_wallets_and_arcades', 1),
 ('2026_12_04_000010_add_header_colours_to_api_clients', 1),
 ('2026_12_04_000011_add_public_ids', 1),
-('2026_12_04_000012_normalize_identifiers', 1);
+('2026_12_04_000012_normalize_identifiers', 1),
+('2026_12_04_000013_add_session_only_to_api_clients', 1);
 
 -- ------------------------------------------------------------
 -- Seed

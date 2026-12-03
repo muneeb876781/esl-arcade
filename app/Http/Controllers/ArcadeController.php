@@ -237,7 +237,10 @@ class ArcadeController extends Controller
             return null;
         }
 
-        return $summary + ['signed_in' => (bool) $player];
+        return $summary + [
+            'signed_in' => (bool) $player,
+            'convert'   => $player ? $this->economy->convertHint($player, $this->appId()) : null,
+        ];
     }
 
     private function visitorId(Request $request): ?string

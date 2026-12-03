@@ -32,6 +32,7 @@ class ApiClient extends Model
         'min_credits',
         'max_credits_day',
         'otp_on_convert',
+        'session_only',
         // the app's own arcade (skin)
         'arcade_name',
         'arcade_host',
@@ -82,6 +83,7 @@ class ApiClient extends Model
         'login_enabled'   => 'boolean',
         'convert_enabled' => 'boolean',
         'otp_on_convert'  => 'boolean',
+        'session_only'    => 'boolean',
         'rate_credits'    => 'integer',
         'rate_coins'      => 'integer',
         'min_credits'     => 'integer',

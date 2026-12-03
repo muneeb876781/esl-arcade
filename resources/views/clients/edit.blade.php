@@ -126,6 +126,7 @@
         <label class="check"><input type="checkbox" name="login_enabled" value="1" @checked(old('login_enabled', $client->login_enabled))> Show “Sign in with {{ $client->name }}” on the TNZ Play sign-in page</label>
         <label class="check"><input type="checkbox" name="convert_enabled" value="1" @checked(old('convert_enabled', $client->convert_enabled))> Players can convert credits to this app’s coins</label>
         <label class="check"><input type="checkbox" name="otp_on_convert" value="1" @checked(old('otp_on_convert', $client->otp_on_convert))> Ask for an OTP on every conversion <span class="muted" style="font-weight: 400;">— off: only the first time, when linking</span></label>
+        <label class="check"><input type="checkbox" name="session_only" value="1" @checked(old('session_only', $client->session_only))> Sign players out when they close the browser or app <span class="muted" style="font-weight: 400;">— off: they stay signed in on that device</span></label>
 
         <div class="row row-4" style="margin-top: 14px;">
             <div>

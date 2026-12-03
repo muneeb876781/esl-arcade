@@ -105,6 +105,7 @@ class ApiClientController extends Controller
         $client->login_enabled   = $request->boolean('login_enabled');
         $client->convert_enabled = $request->boolean('convert_enabled');
         $client->otp_on_convert  = $request->boolean('otp_on_convert');
+        $client->session_only    = $request->boolean('session_only');
         $client->coin_name       = $data['coin_name'];
         $client->rate_credits    = $data['rate_credits'];
         $client->rate_coins      = $data['rate_coins'];

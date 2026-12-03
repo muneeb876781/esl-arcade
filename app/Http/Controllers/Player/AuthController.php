@@ -148,7 +148,7 @@ class AuthController extends Controller
             if (!$player->isActive() && $player->status === 'banned') {
                 return redirect()->route('player.login')->withErrors(['email' => 'This account is blocked.']);
             }
-            Auth::guard('player')->login($player, true);
+            Auth::guard('player')->login($player, !$client->session_only);   // session-only apps: no "remember me"
             $request->session()->regenerate();
             $this->rememberApp($request, $client, $client->app_url);   // from now on: this app's arcade
 
@@ -174,9 +174,8 @@ class AuthController extends Controller
         }
         $conversion = $this->economy->convert($wallet, $client, $otp->identifier, $credits);
 
-        return $conversion->status === 'completed'
-            ? redirect()->route('account')->with('ok', "{$conversion->coins} {$client->coin_name} added to your {$client->name} account.")
-            : redirect()->route('account')->withErrors(['convert' => "{$client->name} didn’t accept it right now. Your credits are back in your wallet."]);
+        // the wallet page shows the result in a pop-up
+        return redirect()->route('account')->with('conversion', $conversion->id);
     }
 
     // GET /auth/handoff/{token}  -> one-time link an app made for a player
@@ -192,9 +191,9 @@ class AuthController extends Controller
             return redirect()->route('home');
         }
 
-        Auth::guard('player')->login($player, true);
-        $request->session()->regenerate();
         $client = ApiClient::find($data['client_id']);
+        Auth::guard('player')->login($player, !($client?->session_only));   // session-only apps: no "remember me"
+        $request->session()->regenerate();
         if ($client) {
             $this->rememberApp($request, $client, $data['return_url']);
         }

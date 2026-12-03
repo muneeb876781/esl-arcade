@@ -156,6 +156,7 @@ CREATE TABLE IF NOT EXISTS `api_clients` (
   `min_credits` int unsigned NOT NULL DEFAULT 100,
   `max_credits_day` int unsigned DEFAULT NULL,
   `otp_on_convert` tinyint(1) NOT NULL DEFAULT 1,
+  `session_only` tinyint(1) NOT NULL DEFAULT 1,
   `arcade_name` varchar(60) DEFAULT NULL,
   `arcade_host` varchar(150) DEFAULT NULL,
   `arcade_logo` varchar(255) DEFAULT NULL,
@@ -473,6 +474,8 @@ INSERT INTO `migrations` (`migration`, `batch`)
   SELECT '2026_12_04_000011_add_public_ids', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_04_000011_add_public_ids');
 INSERT INTO `migrations` (`migration`, `batch`)
   SELECT '2026_12_04_000012_normalize_identifiers', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_04_000012_normalize_identifiers');
+INSERT INTO `migrations` (`migration`, `batch`)
+  SELECT '2026_12_04_000013_add_session_only_to_api_clients', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_04_000013_add_session_only_to_api_clients');
 
 -- random public ids (used in URLs) for rows added above
 UPDATE `players` SET `public_id` = LOWER(SUBSTRING(MD5(CONCAT(RAND(), `id`)), 1, 12)) WHERE `public_id` IS NULL;

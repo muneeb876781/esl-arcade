@@ -856,6 +856,35 @@ class EconomyService
         return [$coins, $used];
     }
 
+    // for the home page: "250 credits = 25 ESL coins, convert now" or "earn 60 more to convert"
+    // app arcade: that app. TNZ Play: a linked app first, else the app with the lowest minimum.
+    public function convertHint(Player $player, int $appId = 0): ?array
+    {
+        $apps = ApiClient::where('is_active', true)->where('convert_enabled', true)->whereNotNull('credit_url')
+            ->when($appId, fn ($q) => $q->whereKey($appId))
+            ->orderBy('min_credits')
+            ->get();
+        if ($apps->isEmpty()) {
+            return null;
+        }
+
+        $linked = $player->identities()->pluck('api_client_id')->all();
+        $client = $apps->first(fn ($a) => in_array($a->id, $linked, true)) ?? $apps->first();
+        $balance = $this->wallet($player, $appId)->credits;
+        [$coins] = $this->quote($client, $balance);
+
+        return [
+            'app'     => $client->name,
+            'coin'    => $client->coin_name,
+            'credits' => $balance,
+            'coins'   => $coins,
+            'min'     => $client->min_credits,
+            'ready'   => $balance >= $client->min_credits && $coins >= 1,
+            'need'    => max(0, $client->min_credits - $balance),
+            'percent' => $client->min_credits > 0 ? min(100, (int) floor($balance / $client->min_credits * 100)) : 100,
+        ];
+    }
+
     // checks before a conversion. Returns an error message or null.
     public function conversionError(PlayerWallet $wallet, ApiClient $client, int $credits): ?string
     {
