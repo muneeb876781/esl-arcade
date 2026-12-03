@@ -27,7 +27,7 @@ php artisan key:generate
 
 Set DB details in `.env`, then create the tables with **one** of these:
 
-**Upgrading from an earlier copy?** Run `php artisan migrate`. If you set up with the SQL file instead, import `database/game_hub_upgrade.sql` (plays, likes, access rules), `database/game_hub_upgrade_2.sql` (plays per app), `database/game_hub_upgrade_3.sql` (Unity) `database/game_hub_upgrade_4.sql` (players, credits, conversions) and `database/game_hub_upgrade_5.sql` (a wallet and an arcade per app), skipping any you already ran. After upgrading run `php artisan config:clear` and `php artisan view:clear`.
+**Upgrading from an earlier copy?** Run `php artisan migrate`. If you set up with the SQL file instead, import `database/game_hub_upgrade.sql` (plays, likes, access rules), `database/game_hub_upgrade_2.sql` (plays per app), `database/game_hub_upgrade_3.sql` (Unity) `database/game_hub_upgrade_4.sql` (players, credits, conversions) and `database/game_hub_upgrade_5.sql` (a wallet and an arcade per app) and `database/game_hub_upgrade_6.sql` (arcade header colours), skipping any you already ran. After upgrading run `php artisan config:clear` and `php artisan view:clear`.
 
 ```bash
 # A) migrations + admin user

@@ -484,7 +484,7 @@ class GameService
     // Doesn't depend on the server's fileinfo version, so AVIF works on older PHP too.
     public function imageType(UploadedFile $file): ?string
     {
-        $head = (string) @file_get_contents($file->getRealPath(), false, null, 0, 4096);
+        $head = (string) @file_get_contents($file->getRealPath(), false, null, 0, 65536);   // SVGs can start with long comments
 
         if (str_starts_with($head, "\x89PNG\r\n\x1a\n")) {
             return 'png';

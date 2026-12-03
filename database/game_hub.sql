@@ -160,6 +160,8 @@ CREATE TABLE `api_clients` (
   `theme_highlight` varchar(7) DEFAULT NULL,
   `theme_bg` varchar(7) DEFAULT NULL,
   `theme_card` varchar(7) DEFAULT NULL,
+  `theme_header` varchar(7) DEFAULT NULL,
+  `theme_header_text` varchar(7) DEFAULT NULL,
   `theme_font` varchar(40) DEFAULT NULL,
   `theme_caps` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` timestamp NULL DEFAULT NULL,
@@ -437,7 +439,8 @@ INSERT INTO `migrations` (`migration`, `batch`) VALUES
 ('2026_12_01_000006_add_engine_to_game_versions', 1),
 ('2026_12_03_000007_create_players_and_economy', 1),
 ('2026_12_03_000008_add_default_rewards', 1),
-('2026_12_04_000009_add_app_wallets_and_arcades', 1);
+('2026_12_04_000009_add_app_wallets_and_arcades', 1),
+('2026_12_04_000010_add_header_colours_to_api_clients', 1);
 
 -- ------------------------------------------------------------
 -- Seed

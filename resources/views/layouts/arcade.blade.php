@@ -30,12 +30,16 @@
 </head>
 <body class="{{ $arcadeApp ? 'app-arcade' : '' }}">
     <header class="topbar {{ !empty($search) ? 'searching' : '' }}" id="topbar">
+        <div class="topbar-main">
         <div class="wrap bar">
             <a class="logo" href="{{ route('home') }}" aria-label="{{ $siteName }} home">
                 @if (!$arcadeApp)
                     @include('partials.logo', ['height' => 26])
                 @elseif ($arcadeApp->arcade_logo)
-                    <img class="app-logo" src="{{ $arcadeApp->arcadeLogoUrl() }}" alt="{{ $siteName }}">
+                    {{-- if the logo file is missing, the name shows instead --}}
+                    <img class="app-logo" src="{{ $arcadeApp->arcadeLogoUrl() }}" alt="{{ $siteName }}"
+                         onerror="this.style.display = 'none'; this.nextElementSibling.hidden = false;">
+                    <span class="app-logo-text" hidden>{{ $siteName }}</span>
                 @else
                     <span class="app-logo-text">{{ $siteName }}</span>
                 @endif
@@ -68,6 +72,7 @@
                     <a class="btn btn-primary signin-btn" href="{{ route('player.login') }}">Sign in</a>
                 @endif
             </div>
+        </div>
         </div>
 
         {{-- category tiles: a sideways-scrolling row under the bar --}}

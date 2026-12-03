@@ -75,6 +75,8 @@ class ApiClientController extends Controller
             'theme_highlight' => ['nullable', 'regex:/^#[0-9a-f]{6}$/i'],
             'theme_bg'        => ['nullable', 'regex:/^#[0-9a-f]{6}$/i'],
             'theme_card'      => ['nullable', 'regex:/^#[0-9a-f]{6}$/i'],
+            'theme_header'    => ['nullable', 'regex:/^#[0-9a-f]{6}$/i'],
+            'theme_header_text' => ['nullable', 'regex:/^#[0-9a-f]{6}$/i'],
             'theme_font'      => ['nullable', Rule::in(array_keys(ApiClient::FONTS))],
         ], [
             'arcade_host.regex' => 'Enter just the address, like games.jazzesl.com.pk (no https://, no slashes).',
@@ -109,7 +111,7 @@ class ApiClientController extends Controller
 
         $client->arcade_name = $data['arcade_name'] ?? null;
         $client->arcade_host = !empty($data['arcade_host']) ? strtolower($data['arcade_host']) : null;
-        foreach (['theme_mode', 'theme_accent', 'theme_on_accent', 'theme_highlight', 'theme_bg', 'theme_card', 'theme_font'] as $field) {
+        foreach (['theme_mode', 'theme_accent', 'theme_on_accent', 'theme_highlight', 'theme_bg', 'theme_card', 'theme_header', 'theme_header_text', 'theme_font'] as $field) {
             $client->$field = !empty($data[$field]) ? strtolower($data[$field]) : null;
         }
         $client->theme_mode = $data['theme_mode'];

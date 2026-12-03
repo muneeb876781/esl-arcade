@@ -11,7 +11,7 @@
                     <span class="goal-reward">@include('partials.icon', ['name' => 'coin', 'size' => 14]) {{ number_format($g['rule']->amount) }}</span>
                 </span>
                 @if ($g['rule']->description)<span class="goal-desc">{{ $g['rule']->description }}</span>@endif
-                <span class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $g['target'] }}" aria-valuenow="{{ $g['progress'] }}" aria-label="{{ $g['rule']->name }}">
+                <span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $g['target'] }}" aria-valuenow="{{ $g['progress'] }}" aria-label="{{ $g['rule']->name }}">
                     <span style="width: {{ $g['percent'] }}%"></span>
                 </span>
                 <span class="goal-count">{{ $g['progress'] }} / {{ $g['target'] }} {{ \App\Models\RewardRule::METRICS[$g['rule']->metric] ?? '' }}{{ $g['type'] === 'milestone' ? ' · all time' : '' }}</span>

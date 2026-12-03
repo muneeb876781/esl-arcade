@@ -23,7 +23,7 @@
                 <span>Earned today</span>
                 <b>{{ number_format($summary['earned_today']) }}@if ($summary['daily_cap'] > 0)<small> / {{ number_format($summary['daily_cap']) }}</small>@endif</b>
                 @if ($capPct !== null)
-                    <span class="bar" aria-hidden="true"><span style="width: {{ $capPct }}%"></span></span>
+                    <span class="progress" aria-hidden="true"><span style="width: {{ $capPct }}%"></span></span>
                 @endif
             </div>
             <div class="wh-stat">

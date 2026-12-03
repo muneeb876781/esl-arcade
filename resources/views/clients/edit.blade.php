@@ -213,6 +213,8 @@
 
         <div class="swatches">
             @foreach ([
+                'theme_header' => ['Header', '#f3f4f6'],
+                'theme_header_text' => ['Header text', '#1f2328'],
                 'theme_bg' => ['Page background', '#f3f4f6'],
                 'theme_card' => ['Cards', '#fafbfc'],
                 'theme_accent' => ['Buttons', '#0b7f5c'],
@@ -228,9 +230,18 @@
                 </div>
             @endforeach
         </div>
-        <div class="hint">Empty = TNZ Play’s colour. Highlight colours the wallet chip.</div>
+        <div class="hint">Empty = TNZ Play’s colour. Header text empty = white or dark, whichever reads better. Highlight colours the wallet chip.</div>
 
         <div class="skin-preview" id="skin-preview" aria-hidden="true">
+            <div class="sp-header">
+                @if ($client->arcade_logo)
+                    <img src="{{ $client->arcadeLogoUrl() }}" alt="" class="sp-logo">
+                @else
+                    <span class="sp-name">{{ $client->arcadeTitle() }}</span>
+                @endif
+                <span class="sp-search">Search for games</span>
+                <span class="sp-signin">Sign in</span>
+            </div>
             <div class="sp-card">
                 <span class="sp-title">Popular right now</span>
                 <span class="sp-text">Mandi Merge · Puzzle</span>
@@ -248,14 +259,14 @@
 // arcade skin: presets, colour pickers <-> text fields, live preview
 (function () {
     var presets = {
-        'dark-yellow': { theme_mode: 'dark', theme_bg: '#0f1a2e', theme_card: '#1a2740', theme_accent: '#ffd400', theme_on_accent: '#111111', theme_highlight: '#e0242f', theme_font: 'Teko', caps: true },
-        'light-lime': { theme_mode: 'light', theme_bg: '#eef5e3', theme_card: '#ffffff', theme_accent: '#8cc63f', theme_on_accent: '#ffffff', theme_highlight: '#e6007e', theme_font: 'Kanit', caps: false },
-        'dark-red': { theme_mode: 'dark', theme_bg: '#141414', theme_card: '#1f1f1f', theme_accent: '#e53935', theme_on_accent: '#ffffff', theme_highlight: '#ffb300', theme_font: 'Oswald', caps: true },
-        'light-blue': { theme_mode: 'light', theme_bg: '#f1f5fb', theme_card: '#ffffff', theme_accent: '#1a73e8', theme_on_accent: '#ffffff', theme_highlight: '#1a73e8', theme_font: 'Poppins', caps: false },
-        'tnz': { theme_mode: 'light', theme_bg: '', theme_card: '', theme_accent: '', theme_on_accent: '', theme_highlight: '', theme_font: '', caps: false }
+        'dark-yellow': { theme_mode: 'dark', theme_header: '#121c30', theme_header_text: '#ffffff', theme_bg: '#0f1a2e', theme_card: '#1a2740', theme_accent: '#ffd400', theme_on_accent: '#111111', theme_highlight: '#e0242f', theme_font: 'Teko', caps: true },
+        'light-lime': { theme_mode: 'light', theme_header: '#8cc63f', theme_header_text: '#ffffff', theme_bg: '#eef5e3', theme_card: '#ffffff', theme_accent: '#8cc63f', theme_on_accent: '#ffffff', theme_highlight: '#e6007e', theme_font: 'Kanit', caps: false },
+        'dark-red': { theme_mode: 'dark', theme_header: '#0c0c0c', theme_header_text: '#ffffff', theme_bg: '#141414', theme_card: '#1f1f1f', theme_accent: '#e53935', theme_on_accent: '#ffffff', theme_highlight: '#ffb300', theme_font: 'Oswald', caps: true },
+        'light-blue': { theme_mode: 'light', theme_header: '#1a73e8', theme_header_text: '#ffffff', theme_bg: '#f1f5fb', theme_card: '#ffffff', theme_accent: '#1a73e8', theme_on_accent: '#ffffff', theme_highlight: '#1a73e8', theme_font: 'Poppins', caps: false },
+        'tnz': { theme_mode: 'light', theme_header: '', theme_header_text: '', theme_bg: '', theme_card: '', theme_accent: '', theme_on_accent: '', theme_highlight: '', theme_font: '', caps: false }
     };
-    var fields = ['theme_bg', 'theme_card', 'theme_accent', 'theme_on_accent', 'theme_highlight'];
-    var defaults = { theme_bg: '#f3f4f6', theme_card: '#fafbfc', theme_accent: '#0b7f5c', theme_on_accent: '#ffffff', theme_highlight: '#0b7f5c' };
+    var fields = ['theme_header', 'theme_header_text', 'theme_bg', 'theme_card', 'theme_accent', 'theme_on_accent', 'theme_highlight'];
+    var defaults = { theme_header: '#f3f4f6', theme_header_text: '#1f2328', theme_bg: '#f3f4f6', theme_card: '#fafbfc', theme_accent: '#0b7f5c', theme_on_accent: '#ffffff', theme_highlight: '#0b7f5c' };
     var preview = document.getElementById('skin-preview');
 
     function val(f) { var v = document.getElementById(f).value.trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : ''; }
@@ -265,6 +276,19 @@
         var card = val('theme_card') || (dark ? '#292a2d' : defaults.theme_card);
         var accent = val('theme_accent') || (dark ? '#5bb974' : defaults.theme_accent);
         preview.style.background = bg;
+        var header = val('theme_header') || bg;
+        var headerText = val('theme_header_text');
+        if (!headerText) {
+            var n = parseInt(header.slice(1), 16), lum = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+            headerText = lum > 0.6 ? '#1f2328' : '#ffffff';
+        }
+        var head = preview.querySelector('.sp-header');
+        head.style.background = header;
+        head.style.color = headerText;
+        var signin = preview.querySelector('.sp-signin');
+        var same = val('theme_header') && val('theme_header').toLowerCase() === accent.toLowerCase();
+        signin.style.background = same ? headerText : accent;
+        signin.style.color = same ? header : (val('theme_on_accent') || '#ffffff');
         preview.querySelector('.sp-card').style.background = card;
         preview.querySelector('.sp-card').style.color = dark ? '#e8eaed' : '#2b2f36';
         preview.querySelector('.sp-btn').style.background = accent;

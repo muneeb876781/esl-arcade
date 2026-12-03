@@ -40,6 +40,8 @@ class ApiClient extends Model
         'theme_highlight',
         'theme_bg',
         'theme_card',
+        'theme_header',
+        'theme_header_text',
         'theme_font',
         'theme_caps',
     ];
