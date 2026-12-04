@@ -27,6 +27,34 @@
         @include('partials.app-skin', ['app' => $arcadeApp])
     @endif
     @stack('head')
+    @if ($me && $arcadeApp && $arcadeApp->session_only)
+        <script>
+            // session-only app: signed in for this tab only. A tab opened later (or after closing
+            // the tab / browser) has no mark in sessionStorage, so it signs out.
+            (function () {
+                var key = 'gh-signed-in-tab';
+                var freshSignIn = {{ session('signed_in_now') ? 'true' : 'false' }};
+                try {
+                    if (sessionStorage.getItem(key) || freshSignIn) {
+                        sessionStorage.setItem(key, '1');
+                        return;
+                    }
+                } catch (e) { return; }   // storage blocked: don't sign people out by mistake
+
+                // tried a moment ago and still signed in? stop, never loop
+                if (Date.now() - (+sessionStorage.getItem('gh-signout-at') || 0) < 15000) return;
+                sessionStorage.setItem('gh-signout-at', Date.now());
+
+                document.documentElement.style.visibility = 'hidden';
+                var show = function () { document.documentElement.style.visibility = ''; };
+                fetch(@json(route('player.logout')), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, 'Accept': 'text/html' }
+                }).then(function (r) { r.ok ? location.reload() : show(); }, show);
+            })();
+        </script>
+    @endif
 </head>
 <body class="{{ $arcadeApp ? 'app-arcade' : '' }}">
     <header class="topbar {{ !empty($search) ? 'searching' : '' }}" id="topbar">
@@ -60,15 +88,6 @@
                     @include('partials.theme-toggle')
                 @endunless
 
-                {{-- in an app's arcade: always a way back. The link the app sent (with the user) wins, else the app's own link. --}}
-                @php
-                    $backUrl = $arcadeApp && $fromApp && !empty($fromApp['url']) && (int) $fromApp['client_id'] === $arcadeApp->id
-                        ? $fromApp['url']
-                        : $arcadeApp?->app_url;
-                @endphp
-                @if ($arcadeApp && $backUrl)
-                    <a class="back-app" href="{{ $backUrl }}">@include('partials.icon', ['name' => 'back', 'size' => 16])<span>Back to {{ $arcadeApp->name }}</span></a>
-                @endif
                 @if ($me)
                     <a class="wallet-chip" href="{{ route('account') }}" title="Your wallet" aria-label="Your wallet: {{ number_format($balance) }} credits">
                         @include('partials.icon', ['name' => 'coin', 'size' => 18])
@@ -110,9 +129,12 @@
         @yield('content')
     </main>
 
-    <footer class="foot">
-        <div class="wrap">Play free in your browser. No download needed. Sign in to keep the credits you earn.</div>
-    </footer>
+    @unless ($arcadeApp)
+        <footer class="foot">
+            <div class="wrap">Play free in your browser. No download needed. Sign in to keep the credits you earn.</div>
+        </footer>
+    @endunless
+
 
     <script>
         // search: open/close on phones, game suggestions while typing (typos are fine)

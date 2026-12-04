@@ -26,11 +26,11 @@
                 <div class="phone-field">
                     <span class="phone-prefix" aria-hidden="true">@include('partials.icon', ['name' => 'phone', 'size' => 18])</span>
                     <input type="tel" id="identifier" name="identifier" value="{{ old('identifier') }}" required maxlength="20"
-                           autocomplete="tel" inputmode="tel" placeholder="03XX XXXXXXX" autofocus>
+                           autocomplete="off" inputmode="tel" placeholder="03XX XXXXXXX" autofocus>
                 </div>
-                <span class="field-hint">Like 0300 1234567. A code comes by SMS.</span>
+                <span class="field-hint">Your 11-digit number, starting with 03. A code comes by SMS.</span>
             @else
-                <input type="text" id="identifier" name="identifier" value="{{ old('identifier') }}" required maxlength="150" autofocus>
+                <input type="text" id="identifier" name="identifier" value="{{ old('identifier') }}" required maxlength="150" autocomplete="off" autofocus>
             @endif
 
             <button class="btn btn-primary btn-lg btn-block" type="submit">Send code</button>

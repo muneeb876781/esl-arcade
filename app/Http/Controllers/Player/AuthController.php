@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ApiClient;
 use App\Models\OtpRequest;
 use App\Models\Player;
+use App\Models\PlayerIdentity;
 use App\Services\EconomyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -196,7 +197,11 @@ class AuthController extends Controller
         $request->session()->regenerate();
         if ($client) {
             $this->rememberApp($request, $client, $data['return_url']);
+            if (!empty($data['return_url'])) {
+                PlayerIdentity::where('player_id', $player->id)->where('api_client_id', $client->id)->update(['return_url' => $data['return_url']]);
+            }
         }
+        $request->session()->flash('signed_in_now', true);   // session-only arcades: this tab may stay signed in
         $this->economy->checkIn($player, (int) $data['client_id']);
 
         return $data['game']
@@ -207,6 +212,7 @@ class AuthController extends Controller
     private function afterLogin(Request $request, Player $player, ?int $appId = null)
     {
         $request->session()->regenerate();
+        $request->session()->flash('signed_in_now', true);   // session-only arcades: this tab may stay signed in
         $this->economy->checkIn($player, $appId ?? $this->appId());
 
         return redirect()->intended(route('home'));

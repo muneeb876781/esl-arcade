@@ -971,3 +971,19 @@ html[data-theme="dark"] .logo-on-dark { display: block; }
 }
 .convert-card.cv { border: 0; padding: 0; background: none; box-shadow: none; }
 .cv-locked { margin-top: 4px; padding: 16px; border-radius: var(--r-lg); background: var(--raised); }
+
+/* sign in: full-width, taller number field */
+.phone-field { width: 100%; }
+.form .phone-field input[type=tel], .form input[type=tel] {
+  width: 100%; min-width: 0; height: 54px; padding: 0 16px 0 46px; border-radius: var(--r-md);
+  border: 1px solid var(--line-strong); background: var(--bg); color: var(--text);
+  font: inherit; font-size: 18px; letter-spacing: .03em;
+}
+.form input[type=tel]:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.form .phone-field .phone-prefix { left: 16px; }
+.form .otp-input { width: 100%; height: 60px; }
+.auth-card .btn-lg { height: 52px; }
+
+/* footer stays at the bottom of short pages */
+body { min-height: 100vh; display: flex; flex-direction: column; }
+body > main { flex: 1 0 auto; }

@@ -40,9 +40,8 @@
             </div>
             <p class="cv-left">Credits left: <b>{{ number_format($wallet->credits) }}</b></p>
             <div class="cv-actions">
-                @if ($ok && $c && $arcadeApp && $arcadeApp->id === $c->id)
-                    @php $back = (session('from_app.client_id') == $c->id ? session('from_app.url') : null) ?: $c->app_url; @endphp
-                    @if ($back)<a class="btn btn-outline" href="{{ $back }}">Open {{ $c->name }}</a>@endif
+                @if ($ok && $c && ($back = $converted->player?->returnUrlFor($c)))
+                    <a class="btn btn-outline" href="{{ $back }}">Open {{ $c->name }}</a>
                 @endif
                 <button type="button" class="btn btn-primary" data-close>{{ $ok ? 'Great' : 'OK' }}</button>
             </div>

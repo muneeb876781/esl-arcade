@@ -75,9 +75,16 @@ class Player extends Authenticatable
     }
 
     // Name to show: name, else email, else "Player 1042"
+    // name, else their app number (923...), else email
     public function displayName(): string
     {
-        return $this->name ?: ($this->email ?: 'Player ' . $this->id);
+        return $this->name ?: ($this->identities->first()?->identifier ?: ($this->email ?: 'Player'));
+    }
+
+    // the player's own link back into an app (from the handoff), else the app's link
+    public function returnUrlFor(ApiClient $client): ?string
+    {
+        return $this->identities->firstWhere('api_client_id', $client->id)?->return_url ?: $client->app_url;
     }
 
     public function isActive(): bool

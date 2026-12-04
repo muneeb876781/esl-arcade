@@ -264,6 +264,7 @@ CREATE TABLE `player_identities` (
   `player_id` bigint unsigned NOT NULL,
   `api_client_id` bigint unsigned NOT NULL,
   `identifier` varchar(150) NOT NULL,
+  `return_url` varchar(500) DEFAULT NULL,
   `verified_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -451,7 +452,8 @@ INSERT INTO `migrations` (`migration`, `batch`) VALUES
 ('2026_12_04_000010_add_header_colours_to_api_clients', 1),
 ('2026_12_04_000011_add_public_ids', 1),
 ('2026_12_04_000012_normalize_identifiers', 1),
-('2026_12_04_000013_add_session_only_to_api_clients', 1);
+('2026_12_04_000013_add_session_only_to_api_clients', 1),
+('2026_12_04_000014_add_return_url_to_player_identities', 1);
 
 -- ------------------------------------------------------------
 -- Seed

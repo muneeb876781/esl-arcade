@@ -261,6 +261,7 @@ CREATE TABLE IF NOT EXISTS `player_identities` (
   `player_id` bigint unsigned NOT NULL,
   `api_client_id` bigint unsigned NOT NULL,
   `identifier` varchar(150) NOT NULL,
+  `return_url` varchar(500) DEFAULT NULL,
   `verified_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -476,6 +477,8 @@ INSERT INTO `migrations` (`migration`, `batch`)
   SELECT '2026_12_04_000012_normalize_identifiers', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_04_000012_normalize_identifiers');
 INSERT INTO `migrations` (`migration`, `batch`)
   SELECT '2026_12_04_000013_add_session_only_to_api_clients', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_04_000013_add_session_only_to_api_clients');
+INSERT INTO `migrations` (`migration`, `batch`)
+  SELECT '2026_12_04_000014_add_return_url_to_player_identities', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_04_000014_add_return_url_to_player_identities');
 
 -- random public ids (used in URLs) for rows added above
 UPDATE `players` SET `public_id` = LOWER(SUBSTRING(MD5(CONCAT(RAND(), `id`)), 1, 12)) WHERE `public_id` IS NULL;

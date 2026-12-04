@@ -67,7 +67,7 @@
                     </div>
                     @if (!$identity)
                         <label for="cid-{{ $app->getRouteKey() }}">Your {{ $app->name }} {{ $app->identifier_label }}</label>
-                        <input type="text" id="cid-{{ $app->getRouteKey() }}" name="identifier" maxlength="150" required inputmode="tel" placeholder="03XX XXXXXXX">
+                        <input type="text" id="cid-{{ $app->getRouteKey() }}" name="identifier" maxlength="150" required inputmode="tel" autocomplete="off" placeholder="03XX XXXXXXX">
                     @endif
                     <button class="btn btn-primary btn-lg btn-block cv-submit" type="submit">Convert</button>
                     <span class="field-hint">
