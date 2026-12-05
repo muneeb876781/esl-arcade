@@ -71,8 +71,8 @@
                 </label>
             </div>
 
-            <label for="zip">Game zip</label>
-            <input type="file" id="zip" name="zip" accept=".zip" required
+            <label for="zip">Game file <span class="muted">(.zip, or one .html file)</span></label>
+            <input type="file" id="zip" name="zip" accept=".zip,.html,.htm" required
                    data-max-bytes="{{ min(config('gamehub.max_zip_mb') * 1048576, $phpLimit) }}"
                    data-max-unity="{{ min(config('gamehub.unity_max_zip_mb') * 1048576, $phpLimit) }}"
                    data-php-bytes="{{ $phpLimit }}" data-php-label="{{ ini_get('post_max_size') }} / {{ ini_get('upload_max_filesize') }}">
@@ -84,7 +84,7 @@
                     Unity builds are often bigger. Raise both in <code>{{ php_ini_loaded_file() ?: 'php.ini' }}</code> and restart the server.
                 </div>
             @endif
-            <div class="hint">Must contain index.html at the top (or inside one folder). For Unity, zip the folder with index.html, Build and TemplateData. PHP and server files are rejected.</div>
+            <div class="hint">A single .html file is uploaded as it is. A zip must contain index.html at the top (or inside one folder). For Unity, zip the folder with index.html, Build and TemplateData. PHP and server files are rejected.</div>
 
             <label for="notes">Version notes</label>
             <input type="text" id="notes" name="notes" value="{{ old('notes') }}" placeholder="First upload">

@@ -49,7 +49,7 @@ class GameController extends Controller
             'is_featured' => 'nullable|boolean',
             'thumbnail'   => ['nullable', 'file', 'max:2048', $this->imageRule()],
             'banner'      => ['nullable', 'file', 'max:4096', $this->imageRule()],
-            'zip'         => "required|file|mimes:zip|max:{$maxKb}",
+            'zip'         => ['required', 'file', "max:{$maxKb}", $this->gameFileRule()],
             'engine'      => 'required|in:html5,unity',
             'notes'       => 'nullable|string|max:255',
         ]);
@@ -177,7 +177,7 @@ class GameController extends Controller
         $maxKb = $this->maxZipKb($request);
 
         $data = $request->validate([
-            'zip'    => "required|file|mimes:zip|max:{$maxKb}",
+            'zip'    => ['required', 'file', "max:{$maxKb}", $this->gameFileRule()],
             'engine' => 'required|in:html5,unity',
             'notes'  => 'nullable|string|max:255',
         ]);
@@ -205,6 +205,17 @@ class GameController extends Controller
         return function ($attribute, $value, $fail) {
             if (!$this->games->imageType($value)) {
                 $fail("The {$attribute} must be a PNG, JPG, GIF, WebP, AVIF, SVG or BMP image.");
+            }
+        };
+    }
+
+    // the game file: a .zip, or one .html/.htm file
+    private function gameFileRule()
+    {
+        return function ($attribute, $value, $fail) {
+            $ext = strtolower($value->getClientOriginalExtension());
+            if (!in_array($ext, ['zip', 'html', 'htm'], true)) {
+                $fail('Upload a .zip, or a single .html file.');
             }
         };
     }

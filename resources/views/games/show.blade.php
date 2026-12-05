@@ -97,7 +97,7 @@
             <div class="hint">Messages from the game, newest first</div>
             <pre id="events" class="events" style="width: {{ $w }}px; max-width: 100%;"></pre>
         @else
-            <div class="empty-state"><strong>No version uploaded</strong>Upload a zip on the right.</div>
+            <div class="empty-state"><strong>No version uploaded</strong>Upload a zip or an .html file on the right.</div>
         @endif
     </div>
 
@@ -165,8 +165,8 @@
                     <option value="html5" @selected(($live->engine ?? 'html5') === 'html5')>HTML5 (up to {{ config('gamehub.max_zip_mb') }} MB)</option>
                     <option value="unity" @selected(($live->engine ?? null) === 'unity')>Unity WebGL (up to {{ config('gamehub.unity_max_zip_mb') }} MB)</option>
                 </select>
-                <label for="zip">Game zip</label>
-                <input type="file" id="zip" name="zip" accept=".zip" required
+                <label for="zip">Game file <span class="muted">(.zip, or one .html file)</span></label>
+                <input type="file" id="zip" name="zip" accept=".zip,.html,.htm" required
                        data-max-bytes="{{ min(config('gamehub.max_zip_mb') * 1048576, $phpLimit) }}"
                    data-max-unity="{{ min(config('gamehub.unity_max_zip_mb') * 1048576, $phpLimit) }}"
                    data-php-bytes="{{ $phpLimit }}" data-php-label="{{ ini_get('post_max_size') }} / {{ ini_get('upload_max_filesize') }}">

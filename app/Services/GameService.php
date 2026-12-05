@@ -72,7 +72,7 @@ class GameService
     }
 
     // ============================================================
-    // Upload a new version: validate zip -> extract -> save row
+    // Upload a new version: a zip (validate -> extract) or one .html file -> save row
     // ============================================================
 
     // $engine: 'html5' or 'unity' (what the admin picked; a Unity build is detected either way)
@@ -80,19 +80,26 @@ class GameService
     {
         $this->checkWritable();
 
+        $isHtml = $this->isHtmlUpload($zipFile);
+        if ($isHtml && $engine === 'unity') {
+            throw new \RuntimeException('A Unity WebGL build has several files. Zip the build folder (index.html + Build + TemplateData) and upload the zip.');
+        }
+
         $version = (int) $game->versions()->max('version') + 1;
         $relPath = $game->slug . '/v' . $version;
         $target  = $this->gamesPath() . '/' . $relPath;
 
-        // keep the original zip (private, not public)
-        $uploadPath = $zipFile->storeAs('game-uploads/' . $game->slug, 'v' . $version . '.zip', 'local');
+        // keep the original upload (private, not public)
+        $uploadPath = $zipFile->storeAs('game-uploads/' . $game->slug, 'v' . $version . ($isHtml ? '.html' : '.zip'), 'local');
 
         try {
             if (is_dir($target)) {
                 $this->deleteDir($target); // leftover from a failed upload
             }
 
-            $info  = $this->extractZip(Storage::disk('local')->path($uploadPath), $target, $engine === 'unity');
+            $info = $isHtml
+                ? $this->saveHtmlFile(Storage::disk('local')->path($uploadPath), $target)
+                : $this->extractZip(Storage::disk('local')->path($uploadPath), $target, $engine === 'unity');
             $unity = $this->detectUnity($target);
 
             if ($engine === 'unity' && !$unity) {
@@ -127,6 +134,41 @@ class GameService
         $game->save();
 
         return $row;
+    }
+
+    // .html / .htm upload (a whole game in one file)
+    public function isHtmlUpload(UploadedFile $file): bool
+    {
+        return in_array(strtolower($file->getClientOriginalExtension()), ['html', 'htm'], true);
+    }
+
+    // one .html file -> {target}/index.html. Same info as extractZip().
+    public function saveHtmlFile(string $path, string $target): array
+    {
+        $html = (string) file_get_contents($path);
+        $size = strlen($html);
+
+        if ($size === 0) {
+            throw new \RuntimeException('The HTML file is empty.');
+        }
+        if ($size > config('gamehub.max_unzipped_mb') * 1048576) {
+            throw new \RuntimeException('The HTML file is too big (max ' . config('gamehub.max_unzipped_mb') . ' MB).');
+        }
+        if (!preg_match('/<(!doctype\s+html|html|head|body|script|canvas)\b/i', substr($html, 0, 200000))) {
+            throw new \RuntimeException("This file doesn't look like an HTML game (no <html>, <body> or <script> found).");
+        }
+
+        if (!is_dir($target)) {
+            mkdir($target, 0755, true);
+        }
+        file_put_contents($target . '/index.html', $html);
+
+        return [
+            'files'            => 1,
+            'size'             => $size,
+            'single_file'      => true,
+            'has_bridge_calls' => $this->callsGameOver('index.html', $html),
+        ];
     }
 
     // ============================================================

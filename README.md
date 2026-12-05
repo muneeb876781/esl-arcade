@@ -6,7 +6,7 @@ Upload hyper-casual HTML games once. Players use the public arcade, and your app
 - **Plays and likes** counted for every game, with a 14-day chart on the dashboard
 - **Per-key game access:** each API key can use all games or only the ones you pick
 
-- **Admin panel:** upload a zip, versions and rollback, live preview with a bridge event log, API keys
+- **Admin panel:** upload a zip or a single .html file, versions and rollback, live preview with a bridge event log, API keys
 - **API, 3 delivery modes:** signed launch link (iframe/WebView), `content` (HTML for `srcDoc`), `download` (zip for mobile/offline)
 - **GameBridge:** a standard `postMessage` contract, auto-injected into every game on upload
 
@@ -139,7 +139,7 @@ public/games/                   <- static game files, served as /games/...
 │   ├── v1/index.html ...
 │   └── v2/index.html ...       <- live version = games.current_version
 storage/app/
-├── game-uploads/{slug}/v{n}.zip              <- original uploads
+├── game-uploads/{slug}/v{n}.zip (or .html)    <- original uploads
 └── game-downloads/{slug}-v{n}-{hash}.zip     <- built for /download (auto, cached)
 ```
 
