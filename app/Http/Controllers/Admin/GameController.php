@@ -94,7 +94,7 @@ class GameController extends Controller
             'plays7d'    => array_sum(array_slice($chart, -7)),
             'byClient'   => $this->games->playsByClient(7, $game->id),
             'clients'    => \App\Models\ApiClient::orderBy('name')->get(),
-            'previewUrl' => $live ? route('games.preview', [$game, $live]) : null,
+            'previewUrl' => $live ? route('games.preview', ['game' => $game, 'version' => $live]) : null,
         ]);
     }
 

@@ -224,9 +224,9 @@
                             <div class="muted">{{ $v->uploader?->name }}</div>
                         </td>
                         <td class="num" style="white-space: nowrap;">
-                            <a class="btn btn-soft btn-sm" href="{{ route('games.preview', [$game, $v]) }}" target="_blank" rel="noopener">Preview</a>
+                            <a class="btn btn-soft btn-sm" href="{{ route('games.preview', ['game' => $game, 'version' => $v]) }}" target="_blank" rel="noopener">Preview</a>
                             @if ($v->version !== $game->current_version)
-                                <form class="inline" method="POST" action="{{ route('games.versions.rollback', [$game, $v]) }}">
+                                <form class="inline" method="POST" action="{{ route('games.versions.rollback', ['game' => $game, 'version' => $v]) }}">
                                     @csrf
                                     <button class="btn btn-soft btn-sm" type="submit">Make live</button>
                                 </form>
