@@ -326,19 +326,19 @@ Players and events go to EngageTrax (engagetrax.com), so you can see them on the
 | Event | From | Details |
 |---|---|---|
 | `page_view` | browser (automatic) | path |
-| `game_opened`, `game_started` | browser | game, guest |
-| `guest_game_played` | browser | game, credits they'd have earned |
-| `signup_wall_shown` | browser | game (free play ran out) |
-| `signin_clicked` | browser | from (the page) |
-| `convert_started` | browser | credits, coins, app |
-| `signup` | server | channel: email, otp or handoff |
-| `login` | server | method: email, otp or handoff |
-| `game_played` | server | game, seconds, score, counted, credits |
-| `credits_earned` | server | credits, source (earn, bonus, claim), reason, balance |
-| `credits_converted` | server | credits, coins, coin_name, to |
-| `conversion_failed` | server | credits, coins, coin_name, to (the credits were refunded) |
+| `arcade_game_opened`, `arcade_game_started` | browser | game, guest |
+| `arcade_guest_game_played` | browser | game, credits they'd have earned |
+| `arcade_signup_wall_shown` | browser | game (free play ran out) |
+| `arcade_signin_clicked` | browser | from (the page) |
+| `arcade_convert_started` | browser | credits, coins, app |
+| `arcade_signup` | server | channel: email, otp or handoff |
+| `arcade_login` | server | method: email, otp or handoff |
+| `arcade_game_played` | server | game, seconds, score, counted, credits |
+| `arcade_credits_earned` | server | credits, source (earn, bonus, claim), reason, balance |
+| `arcade_credits_converted` | server | credits, coins, coin_name, to |
+| `arcade_conversion_failed` | server | credits, coins, coin_name, to (the credits were refunded) |
 
-Every event also has `arcade` (ESL Arcade, TNZ Play…). Server events are sent in one `/batch` call after the page has been sent, with a 3-second timeout, so EngageTrax never slows the arcade down. Problems are written to the Laravel log as `EngageTrax …`. Server events carry a `message_id` (`tx_…`, `play_…`, `cv_…`), so a retry is never counted twice.
+Every arcade event starts with `arcade_`, so it never mixes with the app’s own events (ESL’s own `login` stays separate from `arcade_login`). Every event also has `arcade` (ESL Arcade, TNZ Play…). Server events are sent in one `/batch` call after the page has been sent, with a 3-second timeout, so EngageTrax never slows the arcade down. Problems are written to the Laravel log as `EngageTrax …`. Server events carry a `message_id` (`tx_…`, `play_…`, `cv_…`), so a retry is never counted twice.
 
 ## 7. Notes
 

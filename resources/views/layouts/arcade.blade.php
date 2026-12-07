@@ -38,9 +38,9 @@
         <script src="{{ config('gamehub.engagetrax_script') }}" data-key="{{ $etxKey }}"></script>
     @endif
     <script>
-        // EngageTrax: ghTrack('event_name', {...}) is safe to call even when EngageTrax isn't set up
+        // EngageTrax: ghTrack('game_started', {...}) sends "arcade_game_started". Safe to call even when EngageTrax isn't set up
         window.ghTrack = function (name, details) {
-            try { if (window.engagetrax) window.engagetrax.track(name, details || {}); } catch (e) {}
+            try { if (window.engagetrax) window.engagetrax.track(@json(\App\Services\EngageTraxService::PREFIX) + name, details || {}); } catch (e) {}
         };
         (function () {
             if (!window.engagetrax) return;

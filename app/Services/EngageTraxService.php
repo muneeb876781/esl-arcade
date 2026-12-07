@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Log;
 // so a slow EngageTrax never slows the arcade down.
 class EngageTraxService
 {
+    // every arcade event starts with this, so it never mixes with the app's own events (arcade_login, arcade_game_played...)
+    const PREFIX = 'arcade_';
+
     private static array $queue = [];        // server key => records
     private static bool $flushing = false;
     private static array $clients = [];
@@ -55,7 +58,7 @@ class EngageTraxService
     public function track(Player $player, int $appId, string $event, array $properties = [], ?string $messageId = null): void
     {
         $app = $this->client($appId);
-        $record = ['type' => 'track', 'event' => $event, 'properties' => $properties + ['arcade' => $this->arcadeName($app)],
+        $record = ['type' => 'track', 'event' => self::PREFIX . $event, 'properties' => $properties + ['arcade' => $this->arcadeName($app)],
                    'timestamp' => now()->toIso8601String()] + $this->user($player, $app);
         if ($messageId) {
             $record['message_id'] = $messageId;
