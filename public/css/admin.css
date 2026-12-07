@@ -361,3 +361,7 @@ html[data-theme="dark"] .logo-on-dark { display: block; }
 .sp-name { font-size: 18px; font-weight: 600; white-space: nowrap; }
 .sp-search { margin-left: auto; padding: 8px 14px; border-radius: 8px; font-size: 13px; background: rgba(127, 127, 127, .18); min-width: 160px; opacity: .85; }
 .sp-signin { padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+
+/* radio list in a form (guest rules) */
+.choice-list { border: 0; padding: 0; margin: 16px 0 0; display: grid; gap: 4px; }
+.choice-list legend { font-weight: 600; margin-bottom: 6px; padding: 0; }

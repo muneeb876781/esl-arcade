@@ -43,7 +43,8 @@ Content-Type: application/json
   "identifier": "923001234567",
   "name": "Ali",                                  // optional
   "return_url": "https://jazzesl.com.pk/games",   // optional, for the "Back to app" button
-  "game": "mandi-merge"                           // optional, open this game directly
+  "game": "mandi-merge",                          // optional, open this game directly
+  "next": "/game/mandi-merge"                     // optional, the path we sent to your sign-up page
 }
 ```
 
@@ -59,7 +60,34 @@ Content-Type: application/json
 - Call this from your **server**, never from the app, so the API key stays secret.
 - “Handoff” must be ticked for your key.
 
-Errors: `403` handoff off or player blocked · `422` bad identifier or return_url · `404` unknown game.
+- `next` wins over `game`. It must be a path on the arcade (starts with one `/`).
+
+Errors: `403` handoff off or player blocked · `422` bad identifier, return_url or next · `404` unknown game.
+
+### Your own sign-up page (optional)
+
+Set **Sign-up page on your app** on your API key (Admin → API keys → Sign up and guests).
+Then “Sign in” in your arcade opens your page instead of TNZ Play’s number + OTP page:
+
+1. A guest taps Sign in (or their free play runs out). We open
+   `https://your-app/signup?from=arcade&next=%2Fgame%2Fmandi-merge`.
+2. You sign them up or sign them in, in your own way.
+3. Your **server** calls `POST /api/handoff` with their number and the `next` you got.
+4. You send the browser to the `url` in the reply. They're signed in to your arcade and back on the game.
+
+`new_player` in the reply tells you if this was their first time in the arcade. Converting credits works the same as before: the OTP still confirms each conversion.
+
+### Guests in your arcade
+
+Pick one on your API key:
+
+| Setting | What guests get |
+|---|---|
+| Play freely | Play everything. Sign up only to keep credits. |
+| Play for a while, then sign up | N minutes of play a day, then a “Sign up to keep playing” pop-up. |
+| Sign up first | Tapping any game opens sign-up. Good for campaigns. |
+
+Guests always see the credits they've earned today in the header ("Sign in to keep"). Those credits are added to their wallet when they sign in.
 
 ---
 

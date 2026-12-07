@@ -856,6 +856,62 @@ class EconomyService
         return [$coins, $used];
     }
 
+    // credits a guest would have earned today in this arcade (shown in the header)
+    public function guestPreview(?string $visitor, int $appId = 0): int
+    {
+        if (!$visitor || !$this->setting('guest_preview')) {
+            return 0;
+        }
+
+        return (int) PlaySession::where('visitor', $visitor)->whereNull('player_id')
+            ->where(fn ($q) => $appId ? $q->where('api_client_id', $appId) : $q->whereNull('api_client_id'))
+            ->where('started_at', '>=', $this->dayStart())
+            ->sum('preview_credits');
+    }
+
+    // a guest just signed in: today's guest credits in this arcade go into their wallet (daily cap applies)
+    public function keepGuestCredits(Player $player, ?string $visitor, int $appId = 0): int
+    {
+        if (!$visitor || !str_starts_with($visitor, 'web:')) {
+            return 0;
+        }
+
+        $sessions = PlaySession::where('visitor', $visitor)->whereNull('player_id')
+            ->where(fn ($q) => $appId ? $q->where('api_client_id', $appId) : $q->whereNull('api_client_id'))
+            ->where('started_at', '>=', $this->dayStart())
+            ->where('preview_credits', '>', 0);
+        $total = (int) (clone $sessions)->sum('preview_credits');
+
+        // the sessions are theirs now, so the same credits can't be kept twice
+        PlaySession::where('visitor', $visitor)->whereNull('player_id')
+            ->where(fn ($q) => $appId ? $q->where('api_client_id', $appId) : $q->whereNull('api_client_id'))
+            ->where('started_at', '>=', $this->dayStart())
+            ->update(['player_id' => $player->id]);
+
+        return $total > 0
+            ? $this->give($this->wallet($player, $appId), $total, 'earn', 'Credits from playing before signing in')
+            : 0;
+    }
+
+    // guests in an app's arcade: seconds of free play left today. null = no limit.
+    // gate apps: 0 (sign up first). timed apps: guest_minutes a day.
+    public function guestSecondsLeft(?ApiClient $app, ?string $visitor): ?int
+    {
+        if (!$app || $app->guest_mode === 'free' || !$app->guest_mode) {
+            return null;
+        }
+        if ($app->guest_mode === 'gate') {
+            return 0;
+        }
+
+        $played = $visitor
+            ? (int) PlaySession::where('visitor', $visitor)->whereNull('player_id')->where('api_client_id', $app->id)
+                ->where('started_at', '>=', $this->dayStart())->sum('active_seconds')
+            : 0;
+
+        return max(0, $app->guest_minutes * 60 - $played);
+    }
+
     // for the home page: "250 credits = 25 ESL coins, convert now" or "earn 60 more to convert"
     // app arcade: that app. TNZ Play: a linked app first, else the app with the lowest minimum.
     public function convertHint(Player $player, int $appId = 0): ?array

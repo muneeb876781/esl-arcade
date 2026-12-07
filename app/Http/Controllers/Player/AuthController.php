@@ -25,9 +25,18 @@ class AuthController extends Controller
     }
 
     // GET /login  (in an app's arcade: straight to "Sign in with ESL")
-    public function showLogin()
+    public function showLogin(Request $request)
     {
         $app = $this->arcadeApp();
+        $next = $this->nextPath($request);
+        if ($next) {
+            session()->put('url.intended', url($next));   // back here after signing in
+        }
+
+        // the app has its own sign-up page: send them there (it signs them in with the handoff API)
+        if ($app && $app->signup_url) {
+            return redirect()->away($app->signupLink($next));
+        }
         if ($app && $app->login_enabled) {
             return redirect()->route('player.app-login', $app);
         }
@@ -93,6 +102,9 @@ class AuthController extends Controller
     {
         abort_unless($client->is_active && $client->login_enabled, 404);
         abort_if($this->arcadeApp() && $this->arcadeApp()->id !== $client->id, 404);
+        if ($this->arcadeApp() && $client->signup_url) {
+            return redirect()->away($client->signupLink($this->nextPath(request())));
+        }
 
         return view('player.app-login', ['client' => $client]);
     }
@@ -203,10 +215,39 @@ class AuthController extends Controller
         }
         $request->session()->flash('signed_in_now', true);   // session-only arcades: this tab may stay signed in
         $this->economy->checkIn($player, (int) $data['client_id']);
+        $this->keepGuestCredits($request, $player, (int) $data['client_id']);
+
+        if (!empty($data['next'])) {
+            return redirect($data['next']);              // where they were before signing up
+        }
 
         return $data['game']
             ? redirect()->route('arcade.game', $data['game'])
             : redirect()->route('home');
+    }
+
+    // credits they earned as a guest today go into their wallet, with a toast on the next page
+    private function keepGuestCredits(Request $request, Player $player, int $appId): void
+    {
+        $vid = $request->cookie('gh_vid');
+        $kept = $this->economy->keepGuestCredits($player, is_string($vid) ? $vid : null, $appId);
+        if ($kept > 0) {
+            $request->session()->flash('ok', '+' . number_format($kept) . ' credits from your guest play are in your wallet.');
+        }
+    }
+
+    // a path on this site to come back to: ?next=/game/pipe-pals, else the page that sent them to sign in
+    private function nextPath(Request $request): ?string
+    {
+        $next = (string) $request->query('next', '');
+        if ($next === '' && ($intended = session('url.intended'))) {
+            $parts = parse_url($intended);
+            if (($parts['host'] ?? null) === $request->getHost()) {
+                $next = ($parts['path'] ?? '/') . (isset($parts['query']) ? '?' . $parts['query'] : '');
+            }
+        }
+
+        return preg_match('#^/(?![/\\\\])[^\s\\\\]{0,300}$#', $next) && !str_starts_with($next, '/login') ? $next : null;
     }
 
     private function afterLogin(Request $request, Player $player, ?int $appId = null)
@@ -214,6 +255,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $request->session()->flash('signed_in_now', true);   // session-only arcades: this tab may stay signed in
         $this->economy->checkIn($player, $appId ?? $this->appId());
+        $this->keepGuestCredits($request, $player, $appId ?? $this->appId());
 
         return redirect()->intended(route('home'));
     }

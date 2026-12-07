@@ -39,6 +39,12 @@ class PlayerApiController extends Controller
             return response()->json(['success' => false, 'message' => 'return_url must start with http:// or https://'], 422);
         }
 
+        // where to land: a path on the arcade (the "next" we added to the app's sign-up link)
+        $next = (string) $request->input('next', '');
+        if ($next !== '' && !preg_match('#^/(?![/\\\\])[^\s\\\\]{0,300}$#', $next)) {
+            return response()->json(['success' => false, 'message' => 'next must be a path on the arcade, like /game/pipe-pals'], 422);
+        }
+
         $game = $request->input('game');
         if ($game && !Game::playable()->forArcade($client)->where('slug', $game)->exists()) {
             return response()->json(['success' => false, 'message' => 'Game not found, or not assigned to this API key.'], 404);
@@ -56,6 +62,7 @@ class PlayerApiController extends Controller
             'client_name' => $client->name,
             'return_url'  => $returnUrl ?: null,
             'game'        => $game ?: null,
+            'next'        => $next ?: null,
         ], now()->addMinutes(5));
 
         // the app's own arcade address when it has one (games.jazzesl.com.pk), else this site

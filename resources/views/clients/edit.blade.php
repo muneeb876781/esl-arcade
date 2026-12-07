@@ -160,6 +160,25 @@
         </div>
     </div>
 
+    @php $guestMode = old('guest_mode', $client->guest_mode ?: 'free'); @endphp
+    <div class="panel">
+        <h2>Sign up and guests <small>For players who open this app’s arcade without signing in</small></h2>
+        <label for="signup_url">Sign-up page on your app <span class="muted">(optional)</span></label>
+        <input type="url" id="signup_url" name="signup_url" value="{{ old('signup_url', $client->signup_url) }}" placeholder="https://jazzesl.com.pk/signup?from=arcade">
+        <p class="hint">When this is set, “Sign in” in this arcade opens your page instead of ours. Sign the player up there, then call
+            <code>POST /api/handoff</code> and send them to the <code>url</code> it returns. We add <code>next=/game/…</code> to your link; pass it back in the handoff as <code>next</code> so they land where they were.
+            Converting credits still asks for an OTP. Empty: players sign in here with their number and an OTP.</p>
+
+        <fieldset class="choice-list" style="margin-top: 16px;">
+            <legend>Guests</legend>
+            <label class="check"><input type="radio" name="guest_mode" value="free" @checked($guestMode === 'free')> Play freely <span class="muted" style="font-weight: 400;">— sign up only to keep credits</span></label>
+            <label class="check"><input type="radio" name="guest_mode" value="timed" @checked($guestMode === 'timed')> Play for a while, then sign up
+                <input type="number" name="guest_minutes" min="1" max="600" value="{{ old('guest_minutes', $client->guest_minutes ?: 5) }}" aria-label="Free minutes a day" style="width: 80px; display: inline-block; margin: 0 6px;"> minutes a day</label>
+            <label class="check"><input type="radio" name="guest_mode" value="gate" @checked($guestMode === 'gate')> Sign up first <span class="muted" style="font-weight: 400;">— any click on a game opens sign-up (good for campaigns)</span></label>
+        </fieldset>
+        <p class="hint">Guests always see the credits they’re earning at the top, so they know they can keep and convert them.</p>
+    </div>
+
     <div class="panel">
         <h2>Arcade <small>What this app’s players see: they get this look, only this key’s games, and their own wallet</small></h2>
 

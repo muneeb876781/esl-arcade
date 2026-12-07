@@ -140,6 +140,7 @@ CREATE TABLE `api_clients` (
   `identifier_type` varchar(10) NOT NULL DEFAULT 'msisdn',
   `identifier_pattern` varchar(150) DEFAULT NULL,
   `app_url` varchar(255) DEFAULT NULL,
+  `signup_url` varchar(500) DEFAULT NULL,
   `otp_send_url` varchar(255) DEFAULT NULL,
   `otp_verify_url` varchar(255) DEFAULT NULL,
   `credit_url` varchar(255) DEFAULT NULL,
@@ -154,6 +155,8 @@ CREATE TABLE `api_clients` (
   `max_credits_day` int unsigned DEFAULT NULL,
   `otp_on_convert` tinyint(1) NOT NULL DEFAULT 1,
   `session_only` tinyint(1) NOT NULL DEFAULT 1,
+  `guest_mode` varchar(10) NOT NULL DEFAULT 'free',
+  `guest_minutes` smallint unsigned NOT NULL DEFAULT 5,
   `arcade_name` varchar(60) DEFAULT NULL,
   `arcade_host` varchar(150) DEFAULT NULL,
   `arcade_logo` varchar(255) DEFAULT NULL,
@@ -453,7 +456,8 @@ INSERT INTO `migrations` (`migration`, `batch`) VALUES
 ('2026_12_04_000011_add_public_ids', 1),
 ('2026_12_04_000012_normalize_identifiers', 1),
 ('2026_12_04_000013_add_session_only_to_api_clients', 1),
-('2026_12_04_000014_add_return_url_to_player_identities', 1);
+('2026_12_04_000014_add_return_url_to_player_identities', 1),
+('2026_12_07_000015_add_signup_and_guest_rules_to_api_clients', 1);
 
 -- ------------------------------------------------------------
 -- Seed

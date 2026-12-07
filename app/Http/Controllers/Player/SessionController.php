@@ -31,6 +31,10 @@ class SessionController extends Controller
 
         $player = Auth::guard('player')->user();
         $visitor = $request->cookie('gh_vid');
+
+        if (!$player && $this->economy->guestSecondsLeft($this->arcadeApp(), is_string($visitor) ? $visitor : null) === 0) {
+            return response()->json(['success' => false, 'signup' => true, 'message' => 'Sign up to keep playing.']);
+        }
         if (!$player && !(is_string($visitor) && str_starts_with($visitor, 'web:'))) {
             $visitor = 'web:' . Str::uuid();
             cookie()->queue('gh_vid', $visitor, 60 * 24 * 365 * 2);
@@ -57,7 +61,11 @@ class SessionController extends Controller
             $this->economy->beat($session);
         }
 
-        return response()->json(['success' => (bool) $session]);
+        // guests: free play over -> the page asks them to sign up
+        $signup = $session && !$session->player_id
+            && $this->economy->guestSecondsLeft($this->arcadeApp(), $session->visitor) === 0;
+
+        return response()->json(['success' => (bool) $session, 'signup' => $signup]);
     }
 
     public function end(Request $request, $token)
@@ -77,6 +85,7 @@ class SessionController extends Controller
             'credits'   => $result['credits'],
             'awards'    => $result['awards'],
             'preview'   => $result['preview'],        // guests: what they would have earned
+            'preview_total' => $player ? null : $this->economy->guestPreview($session->visitor, (int) $session->api_client_id),
             'balance'   => $summary['balance'],
             'nudge'     => $summary['nudge'],
         ]);

@@ -33,6 +33,9 @@ class ApiClient extends Model
         'max_credits_day',
         'otp_on_convert',
         'session_only',
+        'signup_url',
+        'guest_mode',
+        'guest_minutes',
         // the app's own arcade (skin)
         'arcade_name',
         'arcade_host',
@@ -84,6 +87,7 @@ class ApiClient extends Model
         'convert_enabled' => 'boolean',
         'otp_on_convert'  => 'boolean',
         'session_only'    => 'boolean',
+        'guest_minutes'   => 'integer',
         'rate_credits'    => 'integer',
         'rate_coins'      => 'integer',
         'min_credits'     => 'integer',
@@ -101,6 +105,19 @@ class ApiClient extends Model
         'Kanit'            => 'Kanit — round, friendly',
         'Poppins'          => 'Poppins — clean, round',
     ];
+
+    // the app's sign-up page, with where to come back to: https://app/signup?next=/game/pipe-pals
+    public function signupLink(?string $next = null): ?string
+    {
+        if (!$this->signup_url) {
+            return null;
+        }
+        if (!$next || !preg_match('#^/(?![/\\\\])[^\s\\\\]{0,300}$#', $next)) {
+            return $this->signup_url;
+        }
+
+        return $this->signup_url . (str_contains($this->signup_url, '?') ? '&' : '?') . 'next=' . rawurlencode($next);
+    }
 
     // name shown in the app's arcade header and tab: "ESL Arcade"
     public function arcadeTitle(): string

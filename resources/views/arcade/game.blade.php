@@ -58,6 +58,11 @@
                 </div>
             </header>
 
+            @if ($guestLeft !== null)
+                <p class="guest-left">Free play left today: <b id="guest-left">{{ (int) ceil($guestLeft / 60) }} min</b>.
+                    <a href="{{ route('player.login') }}?next={{ rawurlencode('/game/' . $game->slug) }}">Sign up</a> to play as much as you like.</p>
+            @endif
+
             <div class="stats-row">
                 <div><b>{{ \App\Models\Game::shortNumber($game->plays_count) }}</b><span>Plays</span></div>
                 <div><b id="like-count">{{ \App\Models\Game::shortNumber($game->likes_count) }}</b><span>Likes</span></div>
@@ -110,11 +115,24 @@
 
 @push('scripts')
 <div class="toast" id="credit-toast" role="status" aria-live="polite" hidden></div>
+<div class="cv-modal is-open" id="signup-wall" role="dialog" aria-modal="true" aria-labelledby="signup-wall-title" hidden>
+    <div class="cv-dialog cv-ok">
+        <div class="cv-badge" aria-hidden="true">@include('partials.icon', ['name' => 'coin', 'size' => 30])</div>
+        <h2 id="signup-wall-title">Sign up to keep playing</h2>
+        <p class="muted">Your free play for today is over. Sign up, it’s free, to keep playing and keep the credits you earn.</p>
+        <div class="cv-actions" style="display: grid; gap: 8px; margin-top: 16px;">
+            <a class="btn btn-primary btn-lg btn-block" href="{{ route('player.login') }}?next={{ rawurlencode('/game/' . $game->slug) }}">Sign up</a>
+            <a class="btn btn-outline btn-block" href="{{ route('home') }}">Back to games</a>
+        </div>
+    </div>
+</div>
 <script>
     // ---- credits: one session per match (load / restart -> start, game over -> end) ----
     window.ghSessions = (function () {
         var slug = @json($game->slug);
-        var urls = { start: @json(route('session.start')), base: @json(url('session')), login: @json(route('player.login')) };
+        var urls = { start: @json(route('session.start')), base: @json(url('session')),
+                     login: @json(route('player.login') . '?next=' . rawurlencode('/game/' . $game->slug)) };
+        var guestLeft = @json($guestLeft);   // seconds of free play left, null = no limit
         var token = document.querySelector('meta[name="csrf-token"]').content;
         var current = null, timer = null, toastTimer = null;
 
@@ -152,18 +170,43 @@
                     + (res.nudge ? '<em>' + esc(res.nudge) + '</em>' : ''));
             } else if (res.signed_in && res.nudge) {
                 toast('<span>' + esc(res.nudge) + '</span>');
-            } else if (!res.signed_in && res.preview > 0) {
+            } else if (!res.signed_in && res.preview_total != null) {
+                showBalance(res.preview_total);
+            }
+            if (!res.signed_in && res.preview > 0) {
                 toast(coin() + '<b>You’d have earned ' + res.preview + ' credits</b><a href="' + urls.login + '">Sign in to keep them</a>');
             }
         }
 
+        // free play is over: stop the game and ask them to sign up
+        function askSignup() {
+            stop(null);
+            var frame = document.getElementById('game-frame');
+            if (frame) frame.src = 'about:blank';
+            document.getElementById('signup-wall').hidden = false;
+        }
+
         function beat() {
-            if (current && !document.hidden) post(urls.base + '/' + current + '/beat').catch(function () {});
+            if (current && !document.hidden) post(urls.base + '/' + current + '/beat').then(function (res) {
+                if (res && res.signup) askSignup();
+            }).catch(function () {});
+        }
+
+        // show the minutes left, counting down while the tab is open
+        var left = document.getElementById('guest-left');
+        if (left && guestLeft !== null) {
+            setInterval(function () {
+                if (document.hidden || !current) return;
+                guestLeft = Math.max(0, guestLeft - 1);
+                left.textContent = Math.ceil(guestLeft / 60) + ' min';
+                if (guestLeft === 0) askSignup();
+            }, 1000);
         }
 
         function start() {
             stop(null);   // a new load ends the previous match without a score
             post(urls.start, { game: slug }).then(function (res) {
+                if (res.signup) { askSignup(); return; }
                 if (!res.success) return;
                 current = res.session;
                 timer = setInterval(beat, 15000);

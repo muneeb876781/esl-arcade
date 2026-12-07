@@ -66,6 +66,9 @@ class ApiClientController extends Controller
             'rate_coins'         => 'required|integer|min:1|max:1000000',
             'min_credits'        => 'required|integer|min:1',
             'max_credits_day'    => 'nullable|integer|min:1',
+            'signup_url'         => ['nullable', 'url', 'max:500', 'regex:#^https?://#i'],
+            'guest_mode'         => 'required|in:free,timed,gate',
+            'guest_minutes'      => 'required_if:guest_mode,timed|nullable|integer|min:1|max:600',
             // the app's own arcade
             'arcade_name'     => 'nullable|string|max:60',
             'arcade_host'     => ['nullable', 'string', 'max:150', 'regex:/^[a-z0-9.-]+$/i', Rule::unique('api_clients', 'arcade_host')->ignore($client->id)],
@@ -106,6 +109,9 @@ class ApiClientController extends Controller
         $client->convert_enabled = $request->boolean('convert_enabled');
         $client->otp_on_convert  = $request->boolean('otp_on_convert');
         $client->session_only    = $request->boolean('session_only');
+        $client->signup_url      = $data['signup_url'] ?? null;
+        $client->guest_mode      = $data['guest_mode'];
+        $client->guest_minutes   = (int) ($data['guest_minutes'] ?? $client->guest_minutes ?? 5);
         $client->coin_name       = $data['coin_name'];
         $client->rate_credits    = $data['rate_credits'];
         $client->rate_coins      = $data['rate_coins'];

@@ -3,7 +3,11 @@
     $siteName = $arcadeApp ? $arcadeApp->arcadeTitle() : config('gamehub.brand_title');
     $me = auth('player')->user();
     $fromApp = session('from_app');
-    $balance = $me ? app(\App\Services\EconomyService::class)->balance($me, (int) $arcadeApp?->id) : 0;
+    $economy = app(\App\Services\EconomyService::class);
+    $balance = $me ? $economy->balance($me, (int) $arcadeApp?->id) : 0;
+    // guests: what they've earned today (kept once they sign in), and the app's guest rule
+    $guestEarned = $me ? 0 : $economy->guestPreview(request()->cookie('gh_vid'), (int) $arcadeApp?->id);
+    $guestGate = !$me && $arcadeApp && $arcadeApp->guest_mode === 'gate';
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -94,6 +98,11 @@
                         <b id="wallet-balance">{{ \App\Models\Game::shortNumber($balance) }}</b>
                     </a>
                 @else
+                    <a class="wallet-chip guest-chip" href="{{ route('player.login') }}" title="Credits you earned. Sign in to keep them" aria-label="{{ number_format($guestEarned) }} credits earned. Sign in to keep them">
+                        @include('partials.icon', ['name' => 'coin', 'size' => 18])
+                        <b id="wallet-balance">{{ \App\Models\Game::shortNumber($guestEarned) }}</b>
+                        <small>Sign in to keep</small>
+                    </a>
                     <a class="btn btn-primary signin-btn" href="{{ route('player.login') }}">Sign in</a>
                 @endif
             </div>
@@ -208,6 +217,17 @@
             document.addEventListener('click', function (e) { if (!form.contains(e.target)) hide(); });
         })();
     </script>
+    @if ($guestGate)
+        <script>
+            // "sign up first" arcade: opening any game sends a guest to sign-up
+            document.addEventListener('click', function (e) {
+                var a = e.target.closest && e.target.closest('a[href]');
+                if (!a || a.origin !== location.origin || a.pathname.indexOf('/game/') !== 0) return;
+                e.preventDefault();
+                location.href = @json(route('player.login')) + '?next=' + encodeURIComponent(a.pathname + a.search);
+            });
+        </script>
+    @endif
     @stack('scripts')
 </body>
 </html>

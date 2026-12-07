@@ -170,11 +170,19 @@ class ArcadeController extends Controller
             ->limit(8)
             ->get();
 
-        if ($player = Auth::guard('player')->user()) {
+        $player = Auth::guard('player')->user();
+        if ($player) {
             $this->economy->checkIn($player, $this->appId());
         }
 
+        // app arcades can ask guests to sign up first, or after some free play
+        $guestLeft = $player ? null : $this->economy->guestSecondsLeft($this->arcadeApp(), $request->cookie('gh_vid'));
+        if ($guestLeft === 0) {
+            return redirect()->guest(route('player.login'))->with('error', 'Sign up to play. It’s free, and you keep the credits you earn.');
+        }
+
         return view('arcade.game', [
+            'guestLeft' => $guestLeft,
             'game'    => $game,
             'live'    => $live,
             'playUrl' => $this->games->launchUrl($game, $this->appId()),   // signed; plays count for the app

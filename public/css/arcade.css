@@ -987,3 +987,10 @@ html[data-theme="dark"] .logo-on-dark { display: block; }
 /* footer stays at the bottom of short pages */
 body { min-height: 100vh; display: flex; flex-direction: column; }
 body > main { flex: 1 0 auto; }
+
+/* ---- guests: credits chip + free play left ---- */
+.guest-chip small { font-size: 11px; font-weight: 600; opacity: .75; margin-left: 2px; white-space: nowrap; }
+.guest-chip + .signin-btn { margin-left: 4px; }
+@media (max-width: 640px) { .guest-chip small { display: none; } }
+.guest-left { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft, rgba(0,0,0,.05)); font-size: 13px; line-height: 1.45; }
+.guest-left a { color: var(--accent); font-weight: 700; }
