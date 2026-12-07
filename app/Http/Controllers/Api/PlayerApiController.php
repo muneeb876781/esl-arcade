@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Game;
 use App\Services\EconomyService;
+use App\Services\EngageTraxService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -53,6 +54,11 @@ class PlayerApiController extends Controller
         [$player, $created] = $this->economy->playerForIdentity($client, $identifier, $request->input('name'));
         if ($player->status === 'banned') {
             return response()->json(['success' => false, 'message' => 'This player is blocked.'], 403);
+        }
+        if ($created) {
+            $etx = app(EngageTraxService::class);
+            $etx->identify($player, $client->id);
+            $etx->track($player, $client->id, 'signup', ['channel' => 'handoff'], 'signup_' . $player->getRouteKey());
         }
 
         $token = Str::random(48);

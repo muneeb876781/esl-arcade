@@ -19,6 +19,13 @@ return [
     'demo_app'        => (bool) env('DEMO_APP', false),
     'demo_app_secret' => env('DEMO_APP_SECRET', 'demo-secret'),
 
+    // EngageTrax (analytics + campaigns). TNZ Play's own keys; each app arcade can have its own keys in Admin -> API keys.
+    // Empty server key = nothing is sent from the server; empty website key = no script tag.
+    'engagetrax_url'        => env('ENGAGETRAX_URL', 'https://engagetrax.com/api/v1'),
+    'engagetrax_script'     => env('ENGAGETRAX_SCRIPT', 'https://engagetrax.com/js/engagetrax.js'),
+    'engagetrax_web_key'    => env('ENGAGETRAX_WEB_KEY'),
+    'engagetrax_server_key' => env('ENGAGETRAX_SERVER_KEY'),
+
     // How long a launch link (/play/{slug}?...&signature=) keeps working, in hours
     'launch_hours' => (int) env('GAMES_LAUNCH_HOURS', 6),
 

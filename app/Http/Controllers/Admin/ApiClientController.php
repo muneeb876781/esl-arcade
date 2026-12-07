@@ -68,6 +68,8 @@ class ApiClientController extends Controller
             'max_credits_day'    => 'nullable|integer|min:1',
             'signup_url'         => ['nullable', 'url', 'max:500', 'regex:#^https?://#i'],
             'guest_mode'         => 'required|in:free,timed,gate',
+            'etx_web_key'        => 'nullable|string|max:100',
+            'etx_server_key'     => 'nullable|string|max:200',
             'guest_minutes'      => 'required_if:guest_mode,timed|nullable|integer|min:1|max:600',
             // the app's own arcade
             'arcade_name'     => 'nullable|string|max:60',
@@ -112,6 +114,13 @@ class ApiClientController extends Controller
         $client->signup_url      = $data['signup_url'] ?? null;
         $client->guest_mode      = $data['guest_mode'];
         $client->guest_minutes   = (int) ($data['guest_minutes'] ?? $client->guest_minutes ?? 5);
+        // EngageTrax: empty website key = use TNZ Play's keys; empty server key field = keep the saved one
+        $client->etx_web_key = $data['etx_web_key'] ?? null;
+        if (!$client->etx_web_key) {
+            $client->etx_server_key = null;
+        } elseif (!empty($data['etx_server_key'])) {
+            $client->etx_server_key = $data['etx_server_key'];
+        }
         $client->coin_name       = $data['coin_name'];
         $client->rate_credits    = $data['rate_credits'];
         $client->rate_coins      = $data['rate_coins'];

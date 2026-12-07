@@ -45,6 +45,7 @@
         form.addEventListener('submit', function () {
             var q = quote(parseInt(input.value, 10) || 0);
             openSending(q.used, q.coins, form.dataset.coin, form.dataset.app, form.dataset.otp === '1');
+            if (window.ghTrack) ghTrack('convert_started', { credits: q.used, coins: q.coins, app: form.dataset.app });
             button.disabled = true;
         });
     });

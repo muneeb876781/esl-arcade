@@ -8,6 +8,7 @@ use App\Models\OtpRequest;
 use App\Models\Player;
 use App\Models\PlayerIdentity;
 use App\Services\EconomyService;
+use App\Services\EngageTraxService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Cache;
 */
 class AuthController extends Controller
 {
-    public function __construct(private EconomyService $economy)
+    public function __construct(private EconomyService $economy, private EngageTraxService $etx)
     {
     }
 
@@ -58,7 +59,7 @@ class AuthController extends Controller
             return back()->withInput($request->only('email'))->withErrors(['email' => 'Wrong email or password.']);
         }
 
-        return $this->afterLogin($request, Auth::guard('player')->user());
+        return $this->afterLogin($request, Auth::guard('player')->user(), null, 'email');
     }
 
     // GET /register
@@ -85,7 +86,7 @@ class AuthController extends Controller
         $player = $this->economy->createPlayer($data);
         Auth::guard('player')->login($player, true);
 
-        return $this->afterLogin($request, $player);
+        return $this->afterLogin($request, $player, null, 'email', true);
     }
 
     // POST /logout
@@ -157,7 +158,7 @@ class AuthController extends Controller
 
         // 1) sign in (creates the account the first time)
         if ($otp->purpose === 'login') {
-            [$player] = $this->economy->playerForIdentity($client, $otp->identifier, $result['name']);
+            [$player, $created] = $this->economy->playerForIdentity($client, $otp->identifier, $result['name']);
             if (!$player->isActive() && $player->status === 'banned') {
                 return redirect()->route('player.login')->withErrors(['email' => 'This account is blocked.']);
             }
@@ -165,7 +166,7 @@ class AuthController extends Controller
             $request->session()->regenerate();
             $this->rememberApp($request, $client, $client->app_url);   // from now on: this app's arcade
 
-            return $this->afterLogin($request, $player, $client->id);
+            return $this->afterLogin($request, $player, $client->id, 'otp', $created);
         }
 
         // 2) link an app account (the "linked" bonus goes into the wallet they linked from)
@@ -216,6 +217,7 @@ class AuthController extends Controller
         $request->session()->flash('signed_in_now', true);   // session-only arcades: this tab may stay signed in
         $this->economy->checkIn($player, (int) $data['client_id']);
         $this->keepGuestCredits($request, $player, (int) $data['client_id']);
+        $this->etxSignedIn($player, (int) $data['client_id'], 'handoff', false);   // the API call already sent "signup" for new players
 
         if (!empty($data['next'])) {
             return redirect($data['next']);              // where they were before signing up
@@ -224,6 +226,16 @@ class AuthController extends Controller
         return $data['game']
             ? redirect()->route('arcade.game', $data['game'])
             : redirect()->route('home');
+    }
+
+    // EngageTrax: who they are, then "signup" (new players) and "login"
+    private function etxSignedIn(Player $player, int $appId, string $method, bool $new): void
+    {
+        $this->etx->identify($player, $appId);
+        if ($new) {
+            $this->etx->track($player, $appId, 'signup', ['channel' => $method], 'signup_' . $player->getRouteKey());
+        }
+        $this->etx->track($player, $appId, 'login', ['method' => $method]);
     }
 
     // credits they earned as a guest today go into their wallet, with a toast on the next page
@@ -250,8 +262,9 @@ class AuthController extends Controller
         return preg_match('#^/(?![/\\\\])[^\s\\\\]{0,300}$#', $next) && !str_starts_with($next, '/login') ? $next : null;
     }
 
-    private function afterLogin(Request $request, Player $player, ?int $appId = null)
+    private function afterLogin(Request $request, Player $player, ?int $appId = null, string $method = 'email', bool $new = false)
     {
+        $this->etxSignedIn($player, $appId ?? $this->appId(), $method, $new);
         $request->session()->regenerate();
         $request->session()->flash('signed_in_now', true);   // session-only arcades: this tab may stay signed in
         $this->economy->checkIn($player, $appId ?? $this->appId());

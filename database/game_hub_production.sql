@@ -160,6 +160,8 @@ CREATE TABLE IF NOT EXISTS `api_clients` (
   `session_only` tinyint(1) NOT NULL DEFAULT 1,
   `guest_mode` varchar(10) NOT NULL DEFAULT 'free',
   `guest_minutes` smallint unsigned NOT NULL DEFAULT 5,
+  `etx_web_key` varchar(100) DEFAULT NULL,
+  `etx_server_key` text DEFAULT NULL,
   `arcade_name` varchar(60) DEFAULT NULL,
   `arcade_host` varchar(150) DEFAULT NULL,
   `arcade_logo` varchar(255) DEFAULT NULL,
@@ -484,6 +486,8 @@ INSERT INTO `migrations` (`migration`, `batch`)
   SELECT '2026_12_04_000014_add_return_url_to_player_identities', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_04_000014_add_return_url_to_player_identities');
 INSERT INTO `migrations` (`migration`, `batch`)
   SELECT '2026_12_07_000015_add_signup_and_guest_rules_to_api_clients', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_07_000015_add_signup_and_guest_rules_to_api_clients');
+INSERT INTO `migrations` (`migration`, `batch`)
+  SELECT '2026_12_07_000016_add_engagetrax_keys_to_api_clients', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_07_000016_add_engagetrax_keys_to_api_clients');
 
 -- random public ids (used in URLs) for rows added above
 UPDATE `players` SET `public_id` = LOWER(SUBSTRING(MD5(CONCAT(RAND(), `id`)), 1, 12)) WHERE `public_id` IS NULL;

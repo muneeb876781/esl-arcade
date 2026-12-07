@@ -173,6 +173,7 @@
             } else if (!res.signed_in && res.preview_total != null) {
                 showBalance(res.preview_total);
             }
+            if (!res.signed_in) ghTrack('guest_game_played', { game: slug, credits: res.preview || 0 });
             if (!res.signed_in && res.preview > 0) {
                 toast(coin() + '<b>You’d have earned ' + res.preview + ' credits</b><a href="' + urls.login + '">Sign in to keep them</a>');
             }
@@ -180,6 +181,7 @@
 
         // free play is over: stop the game and ask them to sign up
         function askSignup() {
+            if (document.getElementById('signup-wall').hidden) ghTrack('signup_wall_shown', { game: slug });
             stop(null);
             var frame = document.getElementById('game-frame');
             if (frame) frame.src = 'about:blank';
@@ -203,6 +205,8 @@
             }, 1000);
         }
 
+        ghTrack('game_opened', { game: slug, guest: {{ auth('player')->check() ? 'false' : 'true' }} });
+
         function start() {
             stop(null);   // a new load ends the previous match without a score
             post(urls.start, { game: slug }).then(function (res) {
@@ -210,6 +214,7 @@
                 if (!res.success) return;
                 current = res.session;
                 timer = setInterval(beat, 15000);
+                ghTrack('game_started', { game: slug });
                 if (res.awards && res.awards.length) showResult({ success: true, signed_in: true, awards: res.awards, balance: res.balance });
             }).catch(function () {});
         }

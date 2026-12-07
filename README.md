@@ -27,7 +27,7 @@ php artisan key:generate
 
 Set DB details in `.env`, then create the tables with **one** of these:
 
-**Upgrading from an earlier copy?** Run `php artisan migrate`. If you set up with the SQL file instead, import `database/game_hub_upgrade.sql` (plays, likes, access rules), `database/game_hub_upgrade_2.sql` (plays per app), `database/game_hub_upgrade_3.sql` (Unity) `database/game_hub_upgrade_4.sql` (players, credits, conversions) and `database/game_hub_upgrade_5.sql` (a wallet and an arcade per app) and `database/game_hub_upgrade_6.sql` (arcade header colours) and `database/game_hub_upgrade_7.sql` (public ids in URLs) and `database/game_hub_upgrade_8.sql` (mobile numbers in one format; `php artisan migrate` also merges duplicate accounts) and `database/game_hub_upgrade_9.sql` (sign app players out when the browser closes) and `database/game_hub_upgrade_10.sql` (each player’s own link back to their app) and `database/game_hub_upgrade_11.sql` (app sign-up page and guest rules), skipping any you already ran. After upgrading run `php artisan config:clear` and `php artisan view:clear`.
+**Upgrading from an earlier copy?** Run `php artisan migrate`. If you set up with the SQL file instead, import `database/game_hub_upgrade.sql` (plays, likes, access rules), `database/game_hub_upgrade_2.sql` (plays per app), `database/game_hub_upgrade_3.sql` (Unity) `database/game_hub_upgrade_4.sql` (players, credits, conversions) and `database/game_hub_upgrade_5.sql` (a wallet and an arcade per app) and `database/game_hub_upgrade_6.sql` (arcade header colours) and `database/game_hub_upgrade_7.sql` (public ids in URLs) and `database/game_hub_upgrade_8.sql` (mobile numbers in one format; `php artisan migrate` also merges duplicate accounts) and `database/game_hub_upgrade_9.sql` (sign app players out when the browser closes) and `database/game_hub_upgrade_10.sql` (each player’s own link back to their app) and `database/game_hub_upgrade_11.sql` (app sign-up page and guest rules) and `database/game_hub_upgrade_12.sql` (EngageTrax keys per app), skipping any you already ran. After upgrading run `php artisan config:clear` and `php artisan view:clear`.
 
 ```bash
 # A) migrations + admin user
@@ -314,7 +314,33 @@ The hub never sees users or coins. Scores come from the browser, so **every app'
 
 `GamePlayer.jsx` picks the right sandbox automatically.
 
-## 6. Notes
+## 6. EngageTrax
+
+Players and events go to EngageTrax (engagetrax.com), so you can see them on the dashboard and use them in campaigns.
+
+- **TNZ Play (direct players):** put TNZ Play's keys from EngageTrax in `.env`: `ENGAGETRAX_WEB_KEY` and `ENGAGETRAX_SERVER_KEY`, then `php artisan config:clear`.
+- **App arcades:** Admin → API keys → the app → **EngageTrax**. Use that app's own keys (ESL Arcade → the ESL app), so players join their existing profile. An arcade without keys uses TNZ Play's.
+- **Who a player is:** in an app arcade, their number or id from the app (`923001234567`), sent as `identifier` and `phone`. In TNZ Play: `tnz_<public id>` plus their email.
+- **In EngageTrax:** add the arcade's address (arcade.esportsleague.pk, or the app's own arcade address) to the website key's allowed sites.
+
+| Event | From | Details |
+|---|---|---|
+| `page_view` | browser (automatic) | path |
+| `game_opened`, `game_started` | browser | game, guest |
+| `guest_game_played` | browser | game, credits they'd have earned |
+| `signup_wall_shown` | browser | game (free play ran out) |
+| `signin_clicked` | browser | from (the page) |
+| `convert_started` | browser | credits, coins, app |
+| `signup` | server | channel: email, otp or handoff |
+| `login` | server | method: email, otp or handoff |
+| `game_played` | server | game, seconds, score, counted, credits |
+| `credits_earned` | server | credits, source (earn, bonus, claim), reason, balance |
+| `credits_converted` | server | credits, coins, coin_name, to |
+| `conversion_failed` | server | credits, coins, coin_name, to (the credits were refunded) |
+
+Every event also has `arcade` (ESL Arcade, TNZ Play…). Server events are sent in one `/batch` call after the page has been sent, with a 3-second timeout, so EngageTrax never slows the arcade down. Problems are written to the Laravel log as `EngageTrax …`. Server events carry a `message_id` (`tx_…`, `play_…`, `cv_…`), so a retry is never counted twice.
+
+## 7. Notes
 
 - **API key in the browser:** a React app sends its key from the browser, so it's visible to users. That's fine: the key only identifies the app, enables origin checks and rate limits, and can be regenerated. Games aren't secret data. If you want the key hidden, call the hub from your app's backend.
 - **Updating bridge.js:** edit `public/games/sdk/bridge.js`. `/play` links pick it up right away (the URL has `?v=<file time>`), and download zips rebuild automatically because the zip name includes the bridge hash.

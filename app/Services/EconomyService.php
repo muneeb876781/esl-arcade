@@ -99,7 +99,8 @@ class EconomyService
             return 0;
         }
 
-        return DB::transaction(function () use ($wallet, $amount, $type, $note, $extra, $capped) {
+        $txId = null;
+        $given = DB::transaction(function () use ($wallet, $amount, $type, $note, $extra, $capped, &$txId) {
             $row = PlayerWallet::whereKey($wallet->id)->lockForUpdate()->first();
 
             if ($amount > 0 && $capped) {
@@ -124,14 +125,14 @@ class EconomyService
             }
             $row->save();
 
-            CreditTransaction::create(array_merge($extra, [
+            $txId = CreditTransaction::create(array_merge($extra, [
                 'player_id'     => $row->player_id,
                 'app_id'        => $row->app_id,
                 'type'          => $type,
                 'amount'        => $amount,
                 'balance_after' => $row->credits,
                 'note'          => Str::limit($note, 250),
-            ]));
+            ]))->id;
 
             $wallet->credits = $row->credits;
             $wallet->lifetime_earned = $row->lifetime_earned;
@@ -139,6 +140,18 @@ class EconomyService
 
             return $amount;
         });
+
+        // EngageTrax: credits earned (play, bonuses, goals, guest play kept)
+        if ($given > 0 && in_array($type, self::EARN_TYPES, true) && $wallet->player) {
+            app(EngageTraxService::class)->track($wallet->player, (int) $wallet->app_id, 'credits_earned', [
+                'credits' => $given,
+                'source'  => $type,
+                'reason'  => Str::limit($note, 100),
+                'balance' => (int) $wallet->credits,
+            ], 'tx_' . $txId);
+        }
+
+        return $given;
     }
 
     // the player's wallet for an app (0 = TNZ Play); made the first time it's needed
@@ -302,9 +315,14 @@ class EconomyService
 
     // ---------- players ----------
 
-    public function createPlayer(array $attributes, int $appId = 0): Player
+    // $identity = [ApiClient, identifier]: a player made by an app is linked first, so the sign-up bonus
+    // (and its EngageTrax event) already belongs to their app account
+    public function createPlayer(array $attributes, int $appId = 0, ?array $identity = null): Player
     {
         $player = Player::create($attributes + ['status' => 'active']);
+        if ($identity) {
+            $this->linkIdentity($player, $identity[0], $identity[1], $appId, false);
+        }
         $wallet = $this->wallet($player, $appId);
 
         foreach ($this->rules('signup', $player, null, $appId) as $rule) {
@@ -400,8 +418,7 @@ class EconomyService
         }
 
         // a new player from this app: sign-up bonus goes into their wallet for this app
-        $player = $this->createPlayer(['name' => $name ? Str::limit($name, 100, '') : null], $client->id);
-        $this->linkIdentity($player, $client, $identifier, $client->id, false);
+        $player = $this->createPlayer(['name' => $name ? Str::limit($name, 100, '') : null], $client->id, [$client, $identifier]);
 
         return [$player, true];
     }
@@ -499,6 +516,14 @@ class EconomyService
         $awards = $this->sessionCredits($session, $session->player, false);
         $total = array_sum(array_column($awards, 'credits'));
         $session->update(['credits' => $total]);
+
+        app(EngageTraxService::class)->track($session->player, (int) $session->api_client_id, 'game_played', [
+            'game'    => $session->game->slug,
+            'seconds' => (int) $session->active_seconds,
+            'score'   => $session->score,
+            'counted' => (bool) $session->counted,
+            'credits' => (int) $total,
+        ], 'play_' . $session->id);
 
         return ['credits' => $total, 'awards' => $awards, 'preview' => 0];
     }
@@ -1034,6 +1059,7 @@ class EconomyService
             $conversion->status = 'completed';
             $conversion->completed_at = now();
             $conversion->save();
+            $this->etxConversion($conversion, 'credits_converted');
 
             return $conversion;
         }
@@ -1042,8 +1068,20 @@ class EconomyService
         $conversion->save();
         $this->give($this->wallet($conversion->player, (int) $conversion->wallet_app_id), $conversion->credits, 'refund',
             "Refund: {$client->name} didn’t accept the conversion", ['conversion_id' => $conversion->id], false);
+        $this->etxConversion($conversion, 'conversion_failed');
 
         return $conversion;
+    }
+
+    // EngageTrax: a conversion went through (credits_converted) or was refunded (conversion_failed)
+    private function etxConversion(Conversion $conversion, string $event): void
+    {
+        app(EngageTraxService::class)->track($conversion->player, (int) $conversion->wallet_app_id, $event, [
+            'credits'   => (int) $conversion->credits,
+            'coins'     => (int) $conversion->coins,
+            'coin_name' => $conversion->client->coin_name,
+            'to'        => $conversion->client->name,
+        ], ($event === 'credits_converted' ? 'cv_' : 'cvf_') . $conversion->id);
     }
 
     // ---------- admin numbers ----------

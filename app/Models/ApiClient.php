@@ -36,6 +36,8 @@ class ApiClient extends Model
         'signup_url',
         'guest_mode',
         'guest_minutes',
+        'etx_web_key',
+        'etx_server_key',
         // the app's own arcade (skin)
         'arcade_name',
         'arcade_host',
@@ -52,7 +54,7 @@ class ApiClient extends Model
         'theme_caps',
     ];
 
-    protected $hidden = ['app_secret'];
+    protected $hidden = ['app_secret', 'etx_server_key'];
 
     // URLs use a random public id, never the database id
     protected static function booted(): void
@@ -88,6 +90,7 @@ class ApiClient extends Model
         'otp_on_convert'  => 'boolean',
         'session_only'    => 'boolean',
         'guest_minutes'   => 'integer',
+        'etx_server_key'  => 'encrypted',
         'rate_credits'    => 'integer',
         'rate_coins'      => 'integer',
         'min_credits'     => 'integer',

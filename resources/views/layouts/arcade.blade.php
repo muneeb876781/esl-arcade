@@ -8,6 +8,10 @@
     // guests: what they've earned today (kept once they sign in), and the app's guest rule
     $guestEarned = $me ? 0 : $economy->guestPreview(request()->cookie('gh_vid'), (int) $arcadeApp?->id);
     $guestGate = !$me && $arcadeApp && $arcadeApp->guest_mode === 'gate';
+    // EngageTrax: this arcade's website key, and who the player is
+    $etx = app(\App\Services\EngageTraxService::class);
+    $etxKey = $etx->keys($arcadeApp)['web'];
+    $etxUser = $etxKey ? $etx->browserUser($me, $arcadeApp) : null;
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -30,6 +34,33 @@
     @if ($arcadeApp)
         @include('partials.app-skin', ['app' => $arcadeApp])
     @endif
+    @if ($etxKey)
+        <script src="{{ config('gamehub.engagetrax_script') }}" data-key="{{ $etxKey }}"></script>
+    @endif
+    <script>
+        // EngageTrax: ghTrack('event_name', {...}) is safe to call even when EngageTrax isn't set up
+        window.ghTrack = function (name, details) {
+            try { if (window.engagetrax) window.engagetrax.track(name, details || {}); } catch (e) {}
+        };
+        (function () {
+            if (!window.engagetrax) return;
+            var user = @json($etxUser), was = null;
+            try { was = localStorage.getItem('gh-etx-id'); } catch (e) {}
+            try {
+                // signed out (or someone else signed in) since the last page: start a new visitor
+                if (was && (!user || user.identifier !== was)) window.engagetrax.reset();
+                if (user) window.engagetrax.identify(user.identifier, user.info);
+                localStorage[user ? 'setItem' : 'removeItem']('gh-etx-id', user ? user.identifier : '');
+            } catch (e) {}
+        })();
+        // any "Sign in" link
+        document.addEventListener('click', function (e) {
+            var a = e.target.closest && e.target.closest('a[href]');
+            if (a && a.origin === location.origin && a.pathname === @json(parse_url(route('player.login'), PHP_URL_PATH))) {
+                ghTrack('signin_clicked', { from: location.pathname });
+            }
+        }, true);
+    </script>
     @stack('head')
     @if ($me && $arcadeApp && $arcadeApp->session_only)
         <script>

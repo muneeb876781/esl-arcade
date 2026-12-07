@@ -180,6 +180,23 @@
     </div>
 
     <div class="panel">
+        <h2>EngageTrax <small>Send this arcade’s players and events to the app’s EngageTrax</small></h2>
+        <div class="row">
+            <div>
+                <label for="etx_web_key">Website key</label>
+                <input type="text" id="etx_web_key" name="etx_web_key" value="{{ old('etx_web_key', $client->etx_web_key) }}" autocomplete="off" spellcheck="false">
+            </div>
+            <div>
+                <label for="etx_server_key">Server key</label>
+                <input type="password" id="etx_server_key" name="etx_server_key" autocomplete="new-password" placeholder="{{ $client->etx_server_key ? 'Saved — leave empty to keep' : 'Secret, from the app manager' }}">
+            </div>
+        </div>
+        <p class="hint">Use the keys of this app in EngageTrax (for ESL Arcade: the ESL app), so players join their existing profile there.
+            Players are sent with their {{ strtolower($client->identifier_label ?: 'number') }} as the identifier, the same one the app sends.
+            Empty: this arcade uses TNZ Play’s keys from <code>.env</code>. Add this arcade’s address to the website key’s allowed sites in EngageTrax.</p>
+    </div>
+
+    <div class="panel">
         <h2>Arcade <small>What this app’s players see: they get this look, only this key’s games, and their own wallet</small></h2>
 
         <div class="row">
