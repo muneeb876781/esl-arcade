@@ -8,6 +8,8 @@
     // guests: what they've earned today (kept once they sign in), and the app's guest rule
     $guestEarned = $me ? 0 : $economy->guestPreview(request()->cookie('gh_vid'), (int) $arcadeApp?->id);
     $guestGate = !$me && $arcadeApp && $arcadeApp->guest_mode === 'gate';
+    // "Back to ESL / ZVL": the player's own link back (sent in the handoff), else the app link from API keys; none = no button
+    $backUrl = $arcadeApp ? ($me ? $me->returnUrlFor($arcadeApp) : $arcadeApp->app_url) : null;
     // EngageTrax: this arcade's website key, and who the player is
     $etx = app(\App\Services\EngageTraxService::class);
     $etxKey = $etx->keys($arcadeApp)['web'];
@@ -119,6 +121,12 @@
                     <div class="suggest" id="suggest-list" role="listbox" hidden></div>
                 </form>
                 <button type="button" class="icon-btn search-open" id="search-open" aria-label="Search games">@include('partials.icon', ['name' => 'search', 'size' => 20])</button>
+                @if ($backUrl)
+                    <a class="back-app" href="{{ $backUrl }}" aria-label="Back to {{ $arcadeApp->name }}">
+                        @include('partials.icon', ['name' => 'back', 'size' => 18])
+                        <span>Back to {{ $arcadeApp->name }}</span>
+                    </a>
+                @endif
                 @unless ($arcadeApp)
                     @include('partials.theme-toggle')
                 @endunless
