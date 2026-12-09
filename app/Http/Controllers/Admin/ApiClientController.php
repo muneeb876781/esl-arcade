@@ -52,6 +52,8 @@ class ApiClientController extends Controller
             'access'          => 'required|in:all,selected',
             'game_ids'        => 'nullable|array',
             'game_ids.*'      => 'integer|exists:games,id',
+            'api_fields'      => 'nullable|array',
+            'api_fields.*'    => ['string', Rule::in(array_keys(ApiClient::API_FIELDS))],
             // app integration: players, sign in, conversions
             'identifier_label'   => 'required|string|max:60',
             'identifier_type'    => 'required|in:msisdn,text',
@@ -95,6 +97,9 @@ class ApiClientController extends Controller
         $client->name            = $data['name'];
         $client->allowed_origins = $data['allowed_origins'] ?? null;
         $client->all_games       = $data['access'] === 'all';
+        // game fields the games API sends to this app; all ticked = null (new fields are sent too)
+        $fields = array_values(array_intersect(array_keys(ApiClient::API_FIELDS), $data['api_fields'] ?? []));
+        $client->api_fields = count($fields) === count(ApiClient::API_FIELDS) ? null : $fields;
 
         $client->identifier_label   = $data['identifier_label'];
         $client->identifier_type    = $data['identifier_type'];

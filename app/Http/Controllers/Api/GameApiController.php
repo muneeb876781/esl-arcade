@@ -46,7 +46,7 @@ class GameApiController extends Controller
         foreach ($query->get() as $game) {
             $version = $game->liveVersion();
             if ($version) {
-                $data[] = $this->formatGame($game, $version);
+                $data[] = $this->formatGame($client, $game, $version);
             }
         }
 
@@ -61,7 +61,7 @@ class GameApiController extends Controller
     {
         [$game, $version] = $this->findLive($request, $slug);
 
-        $data = $this->formatGame($game, $version, true);
+        $data = $this->formatGame($this->client($request), $game, $version, true);
 
         if ($request->filled('user_ref')) {
             $data['liked'] = $this->games->isLiked($game, $this->visitorId($request));
@@ -76,6 +76,7 @@ class GameApiController extends Controller
     // GET /api/games/{slug}/content  -> html for <iframe srcDoc>
     public function content(Request $request, $slug)
     {
+        $this->allowed($request, 'content_url');
         [$game, $version] = $this->findLive($request, $slug);
 
         return response()->json([
@@ -92,6 +93,7 @@ class GameApiController extends Controller
     // GET /api/games/{slug}/download  -> zip for mobile WebView / offline
     public function download(Request $request, $slug)
     {
+        $this->allowed($request, 'download_url');
         [$game, $version] = $this->findLive($request, $slug);
 
         $path = $this->games->downloadZipPath($game, $version);
@@ -108,6 +110,7 @@ class GameApiController extends Controller
     public function launch(Request $request, $slug)
     {
         $request->validate(['user_ref' => 'nullable|string|max:100']);
+        $this->allowed($request, 'launch_api');
 
         [$game, $version] = $this->findLive($request, $slug);
 
@@ -179,6 +182,14 @@ class GameApiController extends Controller
         return 'client' . $this->client($request)->id . ':' . $request->user_ref;
     }
 
+    // the app was set not to get this link (Admin -> API keys -> Game API fields): the endpoint is off for it too
+    private function allowed(Request $request, string $field): void
+    {
+        if (!in_array($field, $this->client($request)->apiFields(), true)) {
+            abort(response()->json(['success' => false, 'message' => 'This API key can’t use ' . $field . '.'], 403));
+        }
+    }
+
     private function findLive(Request $request, string $slug): array
     {
         $game = Game::playable()->where('slug', $slug)->firstOrFail();
@@ -197,7 +208,7 @@ class GameApiController extends Controller
         return [$game, $version];
     }
 
-    private function formatGame(Game $game, GameVersion $version, bool $detail = false): array
+    private function formatGame(ApiClient $client, Game $game, GameVersion $version, bool $detail = false): array
     {
         $apiBase = url('/api/games/' . $game->slug);
 
@@ -209,6 +220,7 @@ class GameApiController extends Controller
             'orientation'  => $game->orientation,
             'featured'     => $game->is_featured,
             'thumbnail'    => $game->thumbnail_url,
+            'banner'       => $game->banner_url,
             'version'      => $version->version,
             'single_file'  => $version->single_file,
             'engine'       => $version->engine ?? 'html5',
@@ -220,8 +232,10 @@ class GameApiController extends Controller
             'download_url' => $apiBase . '/download',
         ];
 
+        // only the fields this app is set to get (Admin -> API keys -> Game API fields)
+        $data = array_intersect_key($data, array_flip(array_merge(['slug', 'name'], $client->apiFields())));
+
         if ($detail) {
-            $data['banner']     = $game->banner_url;
             $data['size_bytes'] = $version->size_bytes;
             $data['updated_at'] = $version->created_at?->toIso8601String();
         }

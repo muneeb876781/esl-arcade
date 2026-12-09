@@ -12,6 +12,7 @@ class ApiClient extends Model
         'api_key',
         'allowed_origins',
         'all_games',
+        'api_fields',
         'is_active',
         'last_used_at',
         // app integration (sign in, handoff, conversions)
@@ -83,6 +84,7 @@ class ApiClient extends Model
     protected $casts = [
         'is_active'       => 'boolean',
         'all_games'       => 'boolean',
+        'api_fields'      => 'array',
         'last_used_at'    => 'datetime',
         'handoff_enabled' => 'boolean',
         'login_enabled'   => 'boolean',
@@ -137,6 +139,31 @@ class ApiClient extends Model
     public function games()
     {
         return $this->belongsToMany(Game::class, 'api_client_game');
+    }
+
+    // Game fields the games API can send. slug and name are always sent.
+    const API_FIELDS = [
+        'description'  => 'Description',
+        'category'     => 'Category',
+        'orientation'  => 'Orientation',
+        'featured'     => 'Featured',
+        'thumbnail'    => 'Thumbnail',
+        'banner'       => 'Banner',
+        'version'      => 'Version',
+        'single_file'  => 'Single file',
+        'engine'       => 'Engine',
+        'plays'        => 'Plays',
+        'likes'        => 'Likes',
+        'launch_api'   => 'Launch link (launch_api)',
+        'page_url'     => 'Arcade page (page_url)',
+        'content_url'  => 'Game HTML (content_url)',
+        'download_url' => 'Zip download (download_url)',
+    ];
+
+    // fields this app gets; empty setting = all of them
+    public function apiFields(): array
+    {
+        return $this->api_fields === null ? array_keys(self::API_FIELDS) : array_values(array_intersect(array_keys(self::API_FIELDS), $this->api_fields));
     }
 
     public function canAccess(Game $game): bool

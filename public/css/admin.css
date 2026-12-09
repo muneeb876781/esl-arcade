@@ -365,3 +365,9 @@ html[data-theme="dark"] .logo-on-dark { display: block; }
 /* radio list in a form (guest rules) */
 .choice-list { border: 0; padding: 0; margin: 16px 0 0; display: grid; gap: 4px; }
 .choice-list legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+
+/* game API fields: checkbox grid */
+.field-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 16px; }
+.field-pick .check { margin: 6px 0; }
+.field-pick .is-locked { opacity: .6; }
+.hint code { white-space: nowrap; }

@@ -27,7 +27,7 @@ php artisan key:generate
 
 Set DB details in `.env`, then create the tables with **one** of these:
 
-**Upgrading from an earlier copy?** Run `php artisan migrate`. If you set up with the SQL file instead, import `database/game_hub_upgrade.sql` (plays, likes, access rules), `database/game_hub_upgrade_2.sql` (plays per app), `database/game_hub_upgrade_3.sql` (Unity) `database/game_hub_upgrade_4.sql` (players, credits, conversions) and `database/game_hub_upgrade_5.sql` (a wallet and an arcade per app) and `database/game_hub_upgrade_6.sql` (arcade header colours) and `database/game_hub_upgrade_7.sql` (public ids in URLs) and `database/game_hub_upgrade_8.sql` (mobile numbers in one format; `php artisan migrate` also merges duplicate accounts) and `database/game_hub_upgrade_9.sql` (sign app players out when the browser closes) and `database/game_hub_upgrade_10.sql` (each player’s own link back to their app) and `database/game_hub_upgrade_11.sql` (app sign-up page and guest rules) and `database/game_hub_upgrade_12.sql` (EngageTrax keys per app), skipping any you already ran. After upgrading run `php artisan config:clear` and `php artisan view:clear`.
+**Upgrading from an earlier copy?** Run `php artisan migrate`. If you set up with the SQL file instead, import `database/game_hub_upgrade.sql` (plays, likes, access rules), `database/game_hub_upgrade_2.sql` (plays per app), `database/game_hub_upgrade_3.sql` (Unity) `database/game_hub_upgrade_4.sql` (players, credits, conversions) and `database/game_hub_upgrade_5.sql` (a wallet and an arcade per app) and `database/game_hub_upgrade_6.sql` (arcade header colours) and `database/game_hub_upgrade_7.sql` (public ids in URLs) and `database/game_hub_upgrade_8.sql` (mobile numbers in one format; `php artisan migrate` also merges duplicate accounts) and `database/game_hub_upgrade_9.sql` (sign app players out when the browser closes) and `database/game_hub_upgrade_10.sql` (each player’s own link back to their app) and `database/game_hub_upgrade_11.sql` (app sign-up page and guest rules) `database/game_hub_upgrade_12.sql` (EngageTrax keys per app) and `database/game_hub_upgrade_13.sql` (game API fields per app), skipping any you already ran. After upgrading run `php artisan config:clear` and `php artisan view:clear`.
 
 ```bash
 # A) migrations + admin user
@@ -212,6 +212,7 @@ Optional: `?category=arcade`, `?sort=popular|new|liked`
       "orientation": "portrait",
       "featured": false,
       "thumbnail": "https://yourdomain.pk/media/thumbs/abc.webp",
+      "banner": "https://yourdomain.pk/media/banners/def.webp",
       "version": 3,
       "single_file": false,
       "plays": 9310,
@@ -225,8 +226,10 @@ Optional: `?category=arcade`, `?sort=popular|new|liked`
 }
 ```
 
+Each app gets only the fields ticked for its key in Admin → API keys → **Game API fields** (all of them unless you change it). `slug` and `name` are always sent. If a link is turned off for a key, its endpoint is off too: `/content`, `/download` or `/launch` answers `403`.
+
 ### `GET /api/games/{slug}`
-Same fields plus `banner`, `size_bytes` and `updated_at`. Add `?user_ref=123` to also get `"liked": true|false` for that user.
+Same fields plus `size_bytes` and `updated_at`. Add `?user_ref=123` to also get `"liked": true|false` for that user.
 
 ### `GET /api/games/{slug}/launch`
 Optional: `?user_ref=923001234567` (your user id; plays are counted per user, and repeat opens within 10 minutes count once)

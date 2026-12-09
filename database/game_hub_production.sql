@@ -137,6 +137,7 @@ CREATE TABLE IF NOT EXISTS `api_clients` (
   `api_key` varchar(64) NOT NULL,
   `allowed_origins` text,
   `all_games` tinyint(1) NOT NULL DEFAULT 1,
+  `api_fields` json DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `last_used_at` timestamp NULL DEFAULT NULL,
   `identifier_label` varchar(60) NOT NULL DEFAULT 'Mobile number',
@@ -488,6 +489,8 @@ INSERT INTO `migrations` (`migration`, `batch`)
   SELECT '2026_12_07_000015_add_signup_and_guest_rules_to_api_clients', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_07_000015_add_signup_and_guest_rules_to_api_clients');
 INSERT INTO `migrations` (`migration`, `batch`)
   SELECT '2026_12_07_000016_add_engagetrax_keys_to_api_clients', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_07_000016_add_engagetrax_keys_to_api_clients');
+INSERT INTO `migrations` (`migration`, `batch`)
+  SELECT '2026_12_09_000017_add_api_fields_to_api_clients', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_09_000017_add_api_fields_to_api_clients');
 
 -- random public ids (used in URLs) for rows added above
 UPDATE `players` SET `public_id` = LOWER(SUBSTRING(MD5(CONCAT(RAND(), `id`)), 1, 12)) WHERE `public_id` IS NULL;

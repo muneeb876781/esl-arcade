@@ -145,6 +145,7 @@ The games this key may show. Hidden games and games without an upload are never 
       "orientation": "portrait",
       "featured": false,
       "thumbnail": "https://yourdomain.pk/media/thumbs/Xa81...k2.webp",
+      "banner": "https://yourdomain.pk/media/banners/Pq7...c9.webp",
       "version": 3,
       "single_file": false,
       "engine": "html5",
@@ -163,11 +164,14 @@ The games this key may show. Hidden games and games without an upload are never 
 |---|---|
 | `orientation` | `portrait` or `landscape`. Size your player for it (9:16 or 16:9). |
 | `thumbnail` | Square image, or `null`. Show a placeholder when `null`. |
+| `banner` | Wide image (about 16:9), or `null` |
 | `version` | Goes up on every new upload. Use it to refresh caches and offline copies. |
 | `single_file` | `true` when the whole game is one HTML file. |
 | `engine` | `html5` or `unity`. Unity games are bigger and take longer to load, so show a loading state. |
 | `launch_api` | Call this (with your key) to get the link that loads the game. |
 | `page_url` | The game's public page on the Game Hub arcade, if you want to link to it. |
+
+Your key may be set to get only some of these fields; `slug` and `name` are always there. Treat any other field as optional.
 
 ### GET /api/games/{slug}
 
@@ -175,7 +179,6 @@ The same fields as the list, plus:
 
 | Field | Meaning |
 |---|---|
-| `banner` | Wide image (about 16:9), or `null` |
 | `size_bytes` | Size of the game files |
 | `updated_at` | When the live version was uploaded (ISO 8601) |
 | `liked` | Only if you pass `?user_ref=...`: whether that user liked the game |

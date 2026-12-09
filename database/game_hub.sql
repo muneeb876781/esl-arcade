@@ -134,6 +134,7 @@ CREATE TABLE `api_clients` (
   `api_key` varchar(64) NOT NULL,
   `allowed_origins` text,
   `all_games` tinyint(1) NOT NULL DEFAULT 1,
+  `api_fields` json DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `last_used_at` timestamp NULL DEFAULT NULL,
   `identifier_label` varchar(60) NOT NULL DEFAULT 'Mobile number',
@@ -460,7 +461,8 @@ INSERT INTO `migrations` (`migration`, `batch`) VALUES
 ('2026_12_04_000013_add_session_only_to_api_clients', 1),
 ('2026_12_04_000014_add_return_url_to_player_identities', 1),
 ('2026_12_07_000015_add_signup_and_guest_rules_to_api_clients', 1),
-('2026_12_07_000016_add_engagetrax_keys_to_api_clients', 1);
+('2026_12_07_000016_add_engagetrax_keys_to_api_clients', 1),
+('2026_12_09_000017_add_api_fields_to_api_clients', 1);
 
 -- ------------------------------------------------------------
 -- Seed

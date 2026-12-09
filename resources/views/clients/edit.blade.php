@@ -63,6 +63,20 @@
         </fieldset>
     </div>
 
+    @php $apiFields = old('api_fields', $client->apiFields()); @endphp
+    <div class="panel">
+        <h2>Game API fields <small>What <code>GET /api/games</code> sends to this app for each game</small></h2>
+        <div class="field-pick">
+            <label class="check is-locked"><input type="checkbox" checked disabled> slug</label>
+            <label class="check is-locked"><input type="checkbox" checked disabled> name</label>
+            @foreach (\App\Models\ApiClient::API_FIELDS as $field => $label)
+                <label class="check"><input type="checkbox" name="api_fields[]" value="{{ $field }}" @checked(in_array($field, $apiFields, true))> {{ $label }}</label>
+            @endforeach
+        </div>
+        <p class="hint">slug and name are always sent. Turning off a link also turns off its endpoint for this key: no <b>content_url</b> → <code>/content</code> answers 403, the same for <code>/download</code> and <code>/launch</code>.
+            The banner is the one you upload on each game’s edit page.</p>
+    </div>
+
     <div class="panel">
         <h2>Players and coins <small>Leave the URLs empty if this app doesn’t take part</small></h2>
 
