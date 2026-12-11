@@ -16,14 +16,14 @@
     @foreach ($convertApps as $app)
         @php
             $identity = $linked->get($app->id);
-            $step = max(1, (int) $app->rate_credits);
+            $step = $app->creditStep();
             $max = intdiv($wallet->credits, $step) * $step;                 // only whole steps of the rate
             $start = old('credits', $max >= $app->min_credits ? $max : $app->min_credits);
             $short = $wallet->credits < $app->min_credits;
             $needsOtp = $app->otp_on_convert || !$identity;
         @endphp
         <form method="POST" action="{{ route('account.convert', $app) }}" class="convert-card cv {{ $short ? 'is-short' : '' }}"
-              data-rate-credits="{{ $app->rate_credits }}" data-rate-coins="{{ $app->rate_coins }}" data-coin="{{ $app->coin_name }}"
+              data-rate-credits="{{ $app->rate_credits }}" data-rate-coins="{{ $app->rate_coins }}" data-step="{{ $step }}" data-coin="{{ $app->coin_name }}"
               data-min="{{ $app->min_credits }}" data-balance="{{ $wallet->credits }}" data-app="{{ $app->name }}"
               data-otp="{{ $needsOtp ? 1 : 0 }}">
             @csrf

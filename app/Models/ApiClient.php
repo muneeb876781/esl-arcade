@@ -160,6 +160,18 @@ class ApiClient extends Model
         'download_url' => 'Zip download (download_url)',
     ];
 
+    // smallest number of credits that gives whole coins: 100:10 -> 10, 100:100 -> 1, 3:2 -> 3
+    public function creditStep(): int
+    {
+        $a = max(1, (int) $this->rate_credits);
+        $b = max(1, (int) $this->rate_coins);
+        $g = $a;
+        for ($r = $b; $r; [$g, $r] = [$r, $g % $r]) {
+        }
+
+        return intdiv($a, $g);
+    }
+
     // fields this app gets; empty setting = all of them
     public function apiFields(): array
     {

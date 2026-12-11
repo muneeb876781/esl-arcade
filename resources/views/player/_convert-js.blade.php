@@ -10,6 +10,7 @@
         if (!input) return;   // not enough credits yet
         var range = form.querySelector('.cv-range');
         var rc = +form.dataset.rateCredits, ro = +form.dataset.rateCoins, min = +form.dataset.min, bal = +form.dataset.balance;
+        var step = +form.dataset.step || 1;   // smallest amount that gives whole coins (100:100 -> 1)
         var sendEl = form.querySelector('[data-send]'), getEl = form.querySelector('[data-get]');
         var button = form.querySelector('.cv-submit');
 
@@ -35,7 +36,7 @@
         form.querySelectorAll('[data-pick]').forEach(function (b) {
             b.addEventListener('click', function () {
                 var pick = b.dataset.pick;
-                var v = pick === 'min' ? min : pick === 'half' ? Math.max(min, Math.floor(bal / 2 / rc) * rc) : Math.floor(bal / rc) * rc;
+                var v = pick === 'min' ? min : pick === 'half' ? Math.max(min, Math.floor(bal / 2 / step) * step) : Math.floor(bal / step) * step;
                 input.value = Math.min(v, bal);
                 update('input');
             });
