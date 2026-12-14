@@ -21,11 +21,15 @@
     </div>
 </div>
 
+@include('partials.date-filter')
+
+@php $when = Str::lower($range['label'][0]) . substr($range['label'], 1); @endphp
 <div class="stats">
-    <div class="stat hot"><div class="n">{{ number_format($stats['issued_today']) }}</div><div class="l">Credits earned today</div></div>
-    <div class="stat"><div class="n">{{ number_format($stats['converted_today']) }}</div><div class="l">Credits converted today</div></div>
-    <div class="stat"><div class="n">{{ \App\Models\Game::shortNumber($stats['outstanding']) }}</div><div class="l">Credits in wallets</div></div>
-    <div class="stat"><div class="n">{{ number_format($stats['active_today']) }}<span class="muted" style="font-size: 16px; font-weight: 500;"> of {{ number_format($stats['players']) }}</span></div><div class="l">Players active today</div></div>
+    <div class="stat hot"><div class="n">{{ number_format($stats['issued']) }}</div><div class="l">Credits earned, {{ $when }}</div></div>
+    <div class="stat"><div class="n">{{ number_format($stats['converted']) }}</div><div class="l">Credits converted, {{ $when }}</div></div>
+    <div class="stat"><div class="n">{{ number_format($stats['active']) }}<span class="muted" style="font-size: 16px; font-weight: 500;"> of {{ number_format($stats['players']) }}</span></div><div class="l">Players who played, {{ $when }}</div></div>
+    <div class="stat"><div class="n">{{ number_format($stats['new_players']) }}</div><div class="l">New players, {{ $when }}</div></div>
+    <div class="stat"><div class="n">{{ \App\Models\Game::shortNumber($stats['outstanding']) }}</div><div class="l">Credits in wallets now</div></div>
 </div>
 
 @if (count($stats['by_app']) > 1)
@@ -33,7 +37,7 @@
         <h2>By wallet <small>Players from each app earn into that app’s wallet. The same rules below apply to every wallet.</small></h2>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Wallet</th><th>Players</th><th>Credits in wallets</th><th>Earned today</th></tr></thead>
+                <thead><tr><th>Wallet</th><th>Players</th><th>Credits in wallets</th><th>Earned, {{ $when }}</th></tr></thead>
                 <tbody>
                     @foreach ($stats['by_app'] as $row)
                         <tr>

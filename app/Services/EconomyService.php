@@ -1086,27 +1086,34 @@ class EconomyService
 
     // ---------- admin numbers ----------
 
-    public function stats(): array
+    // economy numbers for a period (default: today). $start null = since the beginning.
+    public function stats(?Carbon $start = null, ?Carbon $end = null, bool $allTime = false): array
     {
-        $start = $this->dayStart();
+        $start = $allTime ? null : ($start ?? $this->dayStart());
+        $end = $end ?? now();
+        $between = fn ($q) => $q->when($start, fn ($q) => $q->where('created_at', '>=', $start))->where('created_at', '<=', $end);
 
         return [
-            'players'        => Player::count(),
-            'active_today'   => PlayerWallet::where('last_active_on', $this->today())->distinct()->count('player_id'),
-            'issued_today'   => (int) CreditTransaction::whereIn('type', self::EARN_TYPES)->where('created_at', '>=', $start)->sum('amount'),
-            'converted_today'=> (int) Conversion::where('status', 'completed')->where('created_at', '>=', $start)->sum('credits'),
-            'outstanding'    => (int) PlayerWallet::sum('credits'),
-            'failed_today'   => Conversion::where('status', 'failed')->where('created_at', '>=', $start)->count(),
-            // per wallet: app_id => [players, credits, earned today]
-            'by_app'         => $this->statsByApp($start),
+            'players'     => Player::count(),
+            'new_players' => Player::where($between)->count(),
+            // played a match in the period
+            'active'      => PlaySession::whereNotNull('player_id')
+                ->when($start, fn ($q) => $q->where('started_at', '>=', $start))->where('started_at', '<=', $end)
+                ->distinct()->count('player_id'),
+            'issued'      => (int) CreditTransaction::whereIn('type', self::EARN_TYPES)->where('amount', '>', 0)->where($between)->sum('amount'),
+            'converted'   => (int) Conversion::where('status', 'completed')->where($between)->sum('credits'),
+            'outstanding' => (int) PlayerWallet::sum('credits'),
+            'failed'      => Conversion::where('status', 'failed')->where($between)->count(),
+            // per wallet: [players, credits now, earned in the period]
+            'by_app'      => $this->statsByApp($between),
         ];
     }
 
-    private function statsByApp($start): array
+    private function statsByApp(\Closure $between): array
     {
         $wallets = PlayerWallet::selectRaw('app_id, count(*) as players, sum(credits) as credits')->groupBy('app_id')->get()->keyBy('app_id');
-        $earned = CreditTransaction::selectRaw('app_id, sum(amount) as earned')->whereIn('type', self::EARN_TYPES)
-            ->where('created_at', '>=', $start)->groupBy('app_id')->pluck('earned', 'app_id');
+        $earned = CreditTransaction::selectRaw('app_id, sum(amount) as earned')->whereIn('type', self::EARN_TYPES)->where('amount', '>', 0)
+            ->where($between)->groupBy('app_id')->pluck('earned', 'app_id');
         $names = ApiClient::pluck('name', 'id');
 
         $rows = [];

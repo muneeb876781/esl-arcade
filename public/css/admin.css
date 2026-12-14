@@ -371,3 +371,12 @@ html[data-theme="dark"] .logo-on-dark { display: block; }
 .field-pick .check { margin: 6px 0; }
 .field-pick .is-locked { opacity: .6; }
 .hint code { white-space: nowrap; }
+
+/* date filter (every report page) */
+.date-filter { align-items: center; }
+.date-custom { display: inline-flex; align-items: center; gap: 6px; }
+.date-custom[hidden] { display: none; }
+.filters .date-custom input { min-width: 0; width: 160px; height: 40px; box-sizing: border-box; }
+.page-head .date-filter { margin: 0; }
+.bars-many { gap: 2px; }
+.bars-many .bar span { font-size: 10px; }

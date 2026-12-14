@@ -11,12 +11,13 @@ use Illuminate\Support\Str;
 
 class ApiClientController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        $range    = $this->dateRange($request, '7d');
         $clients  = ApiClient::withCount('games')->orderBy('name')->get();
-        $byClient = app(\App\Services\GameService::class)->playsByClient(7);
+        $byClient = app(\App\Services\GameService::class)->playsByClientBetween($range['from'], $range['to']);
 
-        return view('clients.index', compact('clients', 'byClient'));
+        return view('clients.index', compact('clients', 'byClient', 'range'));
     }
 
     public function store(Request $request)

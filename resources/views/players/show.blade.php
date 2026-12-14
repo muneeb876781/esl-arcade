@@ -104,6 +104,8 @@
     </div>
 </div>
 
+@include('partials.date-filter')
+
 <div class="panel" id="history">
     <h2>Credit history
         <small>

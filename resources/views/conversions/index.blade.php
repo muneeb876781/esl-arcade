@@ -23,8 +23,16 @@
         <option value="failed" @selected(request('status') === 'failed')>Failed</option>
         <option value="pending" @selected(request('status') === 'pending')>Sending</option>
     </select>
+    @include('partials.date-filter', ['inline' => true])
     <button class="btn btn-soft" type="submit">Filter</button>
 </form>
+
+<div class="stats">
+    <div class="stat hot"><div class="n">{{ number_format($totals->n) }}</div><div class="l">Conversions</div></div>
+    <div class="stat"><div class="n">{{ number_format((int) $totals->credits) }}</div><div class="l">Credits delivered</div></div>
+    <div class="stat"><div class="n">{{ number_format((int) $totals->coins) }}</div><div class="l">Coins delivered</div></div>
+    <div class="stat"><div class="n">{{ number_format((int) $totals->failed) }}</div><div class="l">Failed (refunded)</div></div>
+</div>
 
 <div class="panel">
     @if ($conversions->isEmpty())

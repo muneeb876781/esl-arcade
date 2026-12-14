@@ -75,5 +75,16 @@
     </main>
 </div>
 @stack('scripts')
+<script>
+    // picking a preset applies it at once; "Custom dates" shows the two date boxes
+    document.addEventListener('change', function (e) {
+        if (!e.target.matches('[data-date-range]')) return;
+        var box = e.target.form.querySelector('.date-custom');
+        var custom = e.target.value === 'custom';
+        box.hidden = !custom;
+        box.querySelectorAll('input').forEach(function (i) { i.disabled = !custom; });
+        if (!custom) e.target.form.submit();
+    });
+</script>
 </body>
 </html>

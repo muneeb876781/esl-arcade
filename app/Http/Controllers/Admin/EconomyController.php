@@ -17,8 +17,10 @@ class EconomyController extends Controller
     {
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        $range = $this->dateRange($request, 'today');
+
         $settings = [];
         foreach (array_keys(EconomyService::DEFAULTS) as $key) {
             $settings[$key] = $this->economy->setting($key);
@@ -27,7 +29,8 @@ class EconomyController extends Controller
         return view('economy.index', [
             'settings' => $settings,
             'rules'    => RewardRule::with('game')->orderBy('type')->orderBy('sort_order')->orderBy('id')->get(),
-            'stats'    => $this->economy->stats(),
+            'stats'    => $this->economy->stats($range['start'], $range['end'], $range['start'] === null),
+            'range'    => $range,
         ]);
     }
 

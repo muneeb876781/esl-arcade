@@ -19,6 +19,7 @@ class PlayerController extends Controller
     public function index(Request $request)
     {
         $q = trim((string) $request->input('q'));
+        $range = $this->dateRange($request, 'all');   // when they joined
 
         $players = Player::query()
             ->when($q !== '', function ($query) use ($q) {
@@ -33,6 +34,8 @@ class PlayerController extends Controller
                 });
             })
             ->when($request->input('status'), fn ($query, $s) => $query->where('status', $s))
+            ->when($range['start'], fn ($query) => $query->where('created_at', '>=', $range['start']))
+            ->where('created_at', '<=', $range['end'])
             ->when($this->walletAppId($request->input('app')) !== null, fn ($query) => $query->whereHas('wallets', fn ($w) => $w->where('app_id', $this->walletAppId($request->input('app')))))
             ->with(['identities.client', 'wallets.client'])
             ->withSum('wallets as total_credits', 'credits')
@@ -43,6 +46,7 @@ class PlayerController extends Controller
         return view('players.index', [
             'players' => $players,
             'q'       => $q,
+            'range'   => $range,
             'apps'    => ApiClient::orderBy('name')->get(['id', 'public_id', 'name']),
         ]);
     }
@@ -56,14 +60,19 @@ class PlayerController extends Controller
         // flagged matches (too many per hour...) help spot farming
         $flagged = PlaySession::where('player_id', $player->id)->whereNotNull('flag')->count();
 
+        // history, play and conversions in the dates picked
+        $range = $this->dateRange($request, 'all');
+        $between = fn ($column) => fn ($q) => $q->when($range['start'], fn ($q) => $q->where($column, '>=', $range['start']))->where($column, '<=', $range['end']);
+
         return view('players.show', [
             'player'      => $player,
             'wallets'     => $wallets->map(fn ($w) => ['wallet' => $w, 'today' => $this->economy->earnedToday($w)]),
             'walletApp'   => $walletApp,
+            'range'       => $range,
             'history'     => $player->transactions()->when($walletApp !== null, fn ($q) => $q->where('app_id', $walletApp))
-                ->latest('id')->paginate(40)->withQueryString(),
-            'conversions' => $player->conversions()->with('client')->latest('id')->limit(20)->get(),
-            'sessions'    => $player->sessions()->with(['game', 'client'])->latest('id')->limit(15)->get(),
+                ->where($between('created_at'))->latest('id')->paginate(40)->withQueryString(),
+            'conversions' => $player->conversions()->with('client')->where($between('created_at'))->latest('id')->limit(20)->get(),
+            'sessions'    => $player->sessions()->with(['game', 'client'])->where($between('started_at'))->latest('id')->limit(15)->get(),
             'matches'     => PlaySession::where('player_id', $player->id)->where('counted', true)->count(),
             'flagged'     => $flagged,
         ]);

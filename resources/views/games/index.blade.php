@@ -13,6 +13,8 @@
     </div>
 </div>
 
+@include('partials.date-filter')
+
 <div class="panel">
     @if ($games->isEmpty())
         <div class="empty-state">
@@ -29,7 +31,8 @@
                         <th>Category</th>
                         <th>Live version</th>
                         <th>Status</th>
-                        <th class="num">Plays</th>
+                        <th class="num">Plays <small class="muted" style="font-weight: 400;">{{ Str::lower($range['label']) }}</small></th>
+                        <th class="num">All time</th>
                         <th class="num">Likes</th>
                         <th class="num">Order</th>
                         <th></th>
@@ -69,7 +72,8 @@
                                     <span class="badge star">Featured</span>
                                 @endif
                             </td>
-                            <td class="num">{{ number_format($game->plays_count) }}</td>
+                            <td class="num">{{ number_format($rangePlays[$game->id] ?? 0) }}</td>
+                            <td class="num muted">{{ number_format($game->plays_count) }}</td>
                             <td class="num">{{ number_format($game->likes_count) }}</td>
                             <td class="num">{{ $game->sort_order }}</td>
                             <td class="num" style="white-space: nowrap;">

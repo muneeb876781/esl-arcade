@@ -30,6 +30,8 @@
     </form>
 </div>
 
+@include('partials.date-filter')
+
 <div class="panel">
     @if ($clients->isEmpty())
         <div class="empty-state"><strong>No keys yet</strong>Create one above for each app that loads games.</div>
@@ -37,7 +39,7 @@
         <div class="table-wrap">
             <table>
                 <thead>
-                    <tr><th>App</th><th>Key</th><th>Games</th><th class="num">Plays, 7 days</th><th>Status</th><th>Last used</th><th></th></tr>
+                    <tr><th>App</th><th>Key</th><th>Games</th><th class="num">Plays, {{ Str::lower($range['label']) }}</th><th>Status</th><th>Last used</th><th></th></tr>
                 </thead>
                 <tbody>
                     @foreach ($clients as $client)

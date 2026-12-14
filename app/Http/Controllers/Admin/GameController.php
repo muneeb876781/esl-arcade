@@ -17,14 +17,16 @@ class GameController extends Controller
     {
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        $range = $this->dateRange($request, '7d');
         $games = Game::with('versions')
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
+        $rangePlays = $this->games->playsByGameBetween($range['from'], $range['to']);   // [game_id => plays]
 
-        return view('games.index', compact('games'));
+        return view('games.index', compact('games', 'range', 'rangePlays'));
     }
 
     public function create()
@@ -79,20 +81,22 @@ class GameController extends Controller
         return redirect()->route('games.show', $game)->with('success', 'Game uploaded and live.');
     }
 
-    public function show(Game $game)
+    public function show(Request $request, Game $game)
     {
         $game->load(['versions' => fn ($q) => $q->orderByDesc('version'), 'versions.uploader']);
 
         $live = $game->liveVersion();
 
-        $chart = $this->games->playsPerDay(14, $game->id);
+        $range = $this->dateRange($request, '30d');
+        $chart = $this->games->playsChart($range['from'], $range['to'], $game->id);
 
         return view('games.show', [
             'game'       => $game,
             'live'       => $live,
+            'range'      => $range,
             'chart'      => $chart,
-            'plays7d'    => array_sum(array_slice($chart, -7)),
-            'byClient'   => $this->games->playsByClient(7, $game->id),
+            'rangePlays' => array_sum(array_column($chart, 'plays')),
+            'byClient'   => $this->games->playsByClientBetween($range['from'], $range['to'], $game->id),
             'clients'    => \App\Models\ApiClient::orderBy('name')->get(),
             'previewUrl' => $live ? route('games.preview', ['game' => $game, 'version' => $live]) : null,
         ]);

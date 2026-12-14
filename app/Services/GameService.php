@@ -7,6 +7,7 @@ use App\Models\Game;
 use App\Models\GameLike;
 use App\Models\GameVersion;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -649,6 +650,68 @@ class GameService
             'liked' => $liked,
             'likes' => (int) Game::where('id', $game->id)->value('likes_count'),
         ];
+    }
+
+    // Plays between two days ('Y-m-d', from null = since the first play), as chart bars.
+    // Up to 62 days: one bar per day. Longer: one bar per month.
+    // Returns [['key' => '2026-12-14', 'label' => '14', 'title' => 'Sun 14 Dec', 'plays' => 12, 'today' => true], ...]
+    public function playsChart(?string $from, string $to, ?int $gameId = null): array
+    {
+        $base = DB::table('game_play_stats')->where('date', '<=', $to)
+            ->when($from, fn ($q) => $q->where('date', '>=', $from))
+            ->when($gameId, fn ($q) => $q->where('game_id', $gameId));
+        $from = $from ?: ((clone $base)->min('date') ?: $to);
+
+        $start = Carbon::parse($from);
+        $end = Carbon::parse($to);
+        $byMonth = $start->diffInDays($end) > 61;
+        $rows = (clone $base)
+            ->selectRaw(($byMonth ? 'SUBSTR(date, 1, 7)' : 'date') . ' as k, SUM(plays) as plays')
+            ->groupBy('k')->pluck('plays', 'k');
+
+        $bars = [];
+        $today = now()->toDateString();
+        for ($d = $byMonth ? $start->copy()->startOfMonth() : $start->copy(); $d->lte($end); $byMonth ? $d->addMonthNoOverflow() : $d->addDay()) {
+            $key = $byMonth ? $d->format('Y-m') : $d->toDateString();
+            $bars[] = [
+                'key'   => $key,
+                'label' => $byMonth ? $d->format('M') : $d->format('j'),
+                'title' => $byMonth ? $d->format('F Y') : $d->format('D j M'),
+                'plays' => (int) ($rows[$key] ?? 0),
+                'today' => !$byMonth && $key === $today,
+            ];
+        }
+
+        return $bars;
+    }
+
+    // Plays per app between two days: [client_id => plays] (0 = public arcade)
+    public function playsByClientBetween(?string $from, string $to, ?int $gameId = null): array
+    {
+        return DB::table('game_play_stats')
+            ->selectRaw('api_client_id, SUM(plays) as plays')
+            ->where('date', '<=', $to)
+            ->when($from, fn ($q) => $q->where('date', '>=', $from))
+            ->when($gameId, fn ($q) => $q->where('game_id', $gameId))
+            ->groupBy('api_client_id')
+            ->pluck('plays', 'api_client_id')
+            ->map(fn ($v) => (int) $v)
+            ->all();
+    }
+
+    // Plays per game between two days: [game_id => plays], most played first
+    public function playsByGameBetween(?string $from, string $to, ?int $limit = null): array
+    {
+        return DB::table('game_play_stats')
+            ->selectRaw('game_id, SUM(plays) as plays')
+            ->where('date', '<=', $to)
+            ->when($from, fn ($q) => $q->where('date', '>=', $from))
+            ->groupBy('game_id')
+            ->orderByDesc('plays')
+            ->when($limit, fn ($q) => $q->limit($limit))
+            ->pluck('plays', 'game_id')
+            ->map(fn ($v) => (int) $v)
+            ->all();
     }
 
     // Plays per day for the last N days: ['2026-11-30' => 12, ...] (missing days = 0)

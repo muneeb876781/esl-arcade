@@ -29,6 +29,8 @@
         <option value="">Newest first</option>
         <option value="credits" @selected(request('sort') === 'credits')>Most credits</option>
     </select>
+    <span class="muted" style="align-self: center;">Joined</span>
+    @include('partials.date-filter', ['inline' => true])
     <button class="btn btn-soft" type="submit">Search</button>
 </form>
 

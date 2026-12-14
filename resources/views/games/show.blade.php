@@ -40,6 +40,8 @@
     </div>
 </div>
 
+@include('partials.date-filter')
+
 @if ($live && $live->engine === 'unity' && $live->compression === 'brotli')
     <div class="alert warn">
         This Unity build uses Brotli (.br) compression. Browsers only accept it over <b>HTTPS</b>, so it won't load on a plain
@@ -60,8 +62,8 @@
         <div class="l">Plays, all time</div>
     </div>
     <div class="stat">
-        <div class="n">{{ number_format($plays7d) }}</div>
-        <div class="l">Plays, last 7 days</div>
+        <div class="n">{{ number_format($rangePlays) }}</div>
+        <div class="l">Plays, {{ Str::lower($range['label'][0]) . substr($range['label'], 1) }}</div>
     </div>
     <div class="stat">
         <div class="n">{{ number_format($game->likes_count) }}</div>
@@ -103,24 +105,15 @@
 
     <div class="stack">
         <div class="panel">
-            <h2>Plays per day <small>last 14 days</small></h2>
-            @php $max = max(1, max($chart)); @endphp
-            <div class="bars" style="height: 130px;" role="img" aria-label="Plays per day for the last 14 days">
-                @foreach ($chart as $date => $plays)
-                    @php $d = \Carbon\Carbon::parse($date); @endphp
-                    <div class="bar {{ $loop->last ? 'today' : '' }}" title="{{ $d->format('D j M') }}: {{ number_format($plays) }} plays">
-                        <i style="height: {{ max(2, round($plays / $max * 100)) }}%"></i>
-                        <span>{{ $loop->last ? 'Today' : $d->format('j') }}</span>
-                    </div>
-                @endforeach
-            </div>
+            <h2>Plays per {{ strlen($chart[0]['key'] ?? '') === 7 ? 'month' : 'day' }} <small>{{ $range['label'] }}</small></h2>
+            @include('admin._bars', ['bars' => $chart, 'height' => 130])
         </div>
 
         <div class="panel">
-            <h2>Plays by app <small>last 7 days</small></h2>
+            <h2>Plays by app <small>{{ $range['label'] }}</small></h2>
             @php $byTotal = max(1, array_sum($byClient)); @endphp
             @if (!array_sum($byClient))
-                <div class="empty-state" style="padding: 16px;">No plays in the last 7 days.</div>
+                <div class="empty-state" style="padding: 16px;">No plays in these dates.</div>
             @else
                 <ul class="rank">
                     @foreach ($byClient as $clientId => $n)

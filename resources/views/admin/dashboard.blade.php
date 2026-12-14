@@ -13,6 +13,8 @@
     </div>
 </div>
 
+@include('partials.date-filter')
+
 @if ($noScore->count())
     <div class="alert warn">
         {{ $noScore->count() === 1 ? '1 live game doesn\'t' : $noScore->count() . ' live games don\'t' }} report scores to apps
@@ -22,12 +24,12 @@
 
 <div class="stats">
     <div class="stat hot">
-        <div class="n">{{ number_format($stats['plays_today']) }}</div>
-        <div class="l">Plays today</div>
+        <div class="n">{{ number_format($stats['plays_range']) }}</div>
+        <div class="l">Plays, {{ Str::lower($range['label'][0]) . substr($range['label'], 1) }}</div>
     </div>
     <div class="stat">
-        <div class="n">{{ number_format($stats['plays_7d']) }}</div>
-        <div class="l">Plays, last 7 days</div>
+        <div class="n">{{ number_format($stats['plays_today']) }}</div>
+        <div class="l">Plays today</div>
     </div>
     <div class="stat">
         <div class="n">{{ \App\Models\Game::shortNumber($stats['plays']) }}</div>
@@ -49,34 +51,25 @@
 
 <div class="cols cols-3">
     <div class="panel">
-        <h2>Plays per day <small>last 14 days</small></h2>
-        @php $max = max(1, max($chart)); @endphp
-        <div class="bars" role="img" aria-label="Plays per day for the last 14 days">
-            @foreach ($chart as $date => $plays)
-                @php $d = \Carbon\Carbon::parse($date); @endphp
-                <div class="bar {{ $loop->last ? 'today' : '' }}" title="{{ $d->format('D j M') }}: {{ number_format($plays) }} plays">
-                    <i style="height: {{ max(2, round($plays / $max * 100)) }}%"></i>
-                    <span>{{ $loop->last ? 'Today' : $d->format('j') }}</span>
-                </div>
-            @endforeach
-        </div>
+        <h2>Plays per {{ strlen($chart[0]['key'] ?? '') === 7 ? 'month' : 'day' }} <small>{{ $range['label'] }}</small></h2>
+        @include('admin._bars', ['bars' => $chart])
     </div>
 
     <div class="panel">
-        <h2>Most played</h2>
-        @if ($topGames->isEmpty() || $topGames->first()->plays_count === 0)
-            <div class="empty-state"><strong>No plays yet</strong>Plays appear here once people open a game.</div>
+        <h2>Most played <small>{{ $range['label'] }}</small></h2>
+        @if ($topGames->isEmpty())
+            <div class="empty-state"><strong>No plays in these dates</strong>Pick other dates, or wait for people to open a game.</div>
         @else
-            @php $top = max(1, $topGames->first()->plays_count); @endphp
+            @php $top = max(1, $topGames->first()->range_plays); @endphp
             <ol class="rank">
                 @foreach ($topGames as $g)
                     <li>
                         @include('admin._thumb', ['game' => $g])
                         <div>
                             <a href="{{ route('games.show', $g) }}">{{ $g->name }}</a>
-                            <div class="meter"><i style="width: {{ round($g->plays_count / $top * 100) }}%"></i></div>
+                            <div class="meter"><i style="width: {{ round($g->range_plays / $top * 100) }}%"></i></div>
                         </div>
-                        <span class="val">{{ \App\Models\Game::shortNumber($g->plays_count) }}</span>
+                        <span class="val">{{ \App\Models\Game::shortNumber($g->range_plays) }}</span>
                     </li>
                 @endforeach
             </ol>
@@ -86,10 +79,10 @@
 
 <div class="cols cols-three" style="margin-top: 20px;">
     <div class="panel">
-        <h2>Plays by app <small>last 7 days</small></h2>
+        <h2>Plays by app <small>{{ $range['label'] }}</small></h2>
         @php $byTotal = max(1, array_sum($byClient)); arsort($byClient); @endphp
         @if (!array_sum($byClient))
-            <div class="empty-state"><strong>No plays this week</strong>Plays from the arcade and each app show here.</div>
+            <div class="empty-state"><strong>No plays in these dates</strong>Plays from the arcade and each app show here.</div>
         @else
             <ul class="rank">
                 @foreach ($byClient as $clientId => $n)
@@ -107,20 +100,20 @@
     </div>
 
     <div class="panel">
-        <h2>Most liked</h2>
+        <h2>Most liked <small>{{ $range['label'] }}</small></h2>
         @if ($mostLiked->isEmpty())
-            <div class="empty-state"><strong>No likes yet</strong>Players can like games on the arcade page or through the API.</div>
+            <div class="empty-state"><strong>No likes in these dates</strong>Players can like games on the arcade page or through the API.</div>
         @else
-            @php $topLikes = max(1, $mostLiked->first()->likes_count); @endphp
+            @php $topLikes = max(1, $mostLiked->first()->range_likes); @endphp
             <ol class="rank">
                 @foreach ($mostLiked as $g)
                     <li>
                         @include('admin._thumb', ['game' => $g])
                         <div>
                             <a href="{{ route('games.show', $g) }}">{{ $g->name }}</a>
-                            <div class="meter rose"><i style="width: {{ round($g->likes_count / $topLikes * 100) }}%"></i></div>
+                            <div class="meter rose"><i style="width: {{ round($g->range_likes / $topLikes * 100) }}%"></i></div>
                         </div>
-                        <span class="val">{{ \App\Models\Game::shortNumber($g->likes_count) }}</span>
+                        <span class="val">{{ \App\Models\Game::shortNumber($g->range_likes) }}</span>
                     </li>
                 @endforeach
             </ol>
@@ -128,9 +121,9 @@
     </div>
 
     <div class="panel">
-        <h2>Recent uploads</h2>
+        <h2>Uploads <small>{{ $range['label'] }}</small></h2>
         @if ($recentUploads->isEmpty())
-            <div class="empty-state"><strong>Nothing uploaded yet</strong><a href="{{ route('games.create') }}">Upload your first game</a></div>
+            <div class="empty-state"><strong>No uploads in these dates</strong><a href="{{ route('games.create') }}">Upload a game</a></div>
         @else
             <div class="table-wrap">
                 <table>
