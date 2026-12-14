@@ -345,6 +345,8 @@ Every arcade event starts with `arcade_`, so it never mixes with the app’s own
 
 ## 7. Notes
 
+- **Time zone:** everything shows Pakistan time: pages, admin, logs and the times in the API. `APP_TIMEZONE=Asia/Karachi` sets it for Laravel, and `DB_TIMEZONE=+05:00` for the MySQL session. MySQL keeps `timestamp` columns in UTC inside and shows them in the session's zone, so rows saved before the switch read correctly if your MySQL server was on UTC. Check with `SELECT @@global.time_zone, @@system_time_zone;`.
+
 - **API key in the browser:** a React app sends its key from the browser, so it's visible to users. That's fine: the key only identifies the app, enables origin checks and rate limits, and can be regenerated. Games aren't secret data. If you want the key hidden, call the hub from your app's backend.
 - **Updating bridge.js:** edit `public/games/sdk/bridge.js`. `/play` links pick it up right away (the URL has `?v=<file time>`), and download zips rebuild automatically because the zip name includes the bridge hash.
 - **Games are trusted code:** they run on the same domain as the admin panel. Only upload games from your own team or partners you trust, and keep the admin panel login private. The admin preview uses a strict sandbox for this reason.

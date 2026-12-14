@@ -58,6 +58,9 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // MySQL session in Pakistan time, matching APP_TIMEZONE. TIMESTAMP columns are kept in UTC by MySQL
+            // and shown in this zone, so rows saved before the switch read correctly too. Pakistan has no DST.
+            'timezone' => env('DB_TIMEZONE', '+05:00'),
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
